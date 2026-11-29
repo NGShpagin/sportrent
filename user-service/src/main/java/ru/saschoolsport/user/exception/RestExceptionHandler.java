@@ -8,12 +8,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import ru.saschoolsport.user.dto.ErrorResponseDto;
+import ru.saschoolsport.user.dto.ErrorResponse;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -23,29 +22,29 @@ import java.util.stream.Collectors;
 public class RestExceptionHandler {
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<ErrorResponseDto> handleNotFound(EntityNotFoundException ex) {
+    public ResponseEntity<ErrorResponse> handleNotFound(EntityNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }
 
     @ExceptionHandler(EntityExistsException.class)
-    public ResponseEntity<ErrorResponseDto> handleConflict(EntityExistsException ex) {
+    public ResponseEntity<ErrorResponse> handleConflict(EntityExistsException ex) {
         return error(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
     /** Lost a race against the unique constraints on username/email. */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponseDto> handleIntegrity(DataIntegrityViolationException ex) {
+    public ResponseEntity<ErrorResponse> handleIntegrity(DataIntegrityViolationException ex) {
         log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return error(HttpStatus.CONFLICT, "Conflict", "Username or email already in use");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponseDto> handleBadRequest(IllegalArgumentException ex) {
+    public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex) {
         return error(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
@@ -59,13 +58,13 @@ public class RestExceptionHandler {
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<ErrorResponseDto> handleUnreadable(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleUnreadable(Exception ex) {
         return error(HttpStatus.BAD_REQUEST, "Bad request", "Malformed request body or parameter");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponseDto> handleGeneric(Exception ex) {
-        if (ex instanceof ErrorResponse framework) {
+    public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse framework) {
             // Spring MVC's own 4xx (unknown path, wrong method, missing parameter, ...)
             HttpStatus status = HttpStatus.valueOf(framework.getStatusCode().value());
             return error(status, status.getReasonPhrase(),
@@ -75,8 +74,8 @@ public class RestExceptionHandler {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", "An unexpected error occurred");
     }
 
-    private ResponseEntity<ErrorResponseDto> error(HttpStatus status, String error, String message) {
+    private ResponseEntity<ErrorResponse> error(HttpStatus status, String error, String message) {
         return ResponseEntity.status(status).body(
-                new ErrorResponseDto(LocalDateTime.now(), status.value(), error, message, null));
+                new ErrorResponse(LocalDateTime.now(), status.value(), error, message, null));
     }
 }

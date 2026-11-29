@@ -27,8 +27,8 @@ public class User {
     private String username;
 
     @ToString.Exclude
-    @Column(nullable = false)
-    private String password;
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
 
     @Column(name = "first_name", nullable = false, length = 50)
     private String firstName;
@@ -50,7 +50,7 @@ public class User {
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     @Column(name = "deleted_at")

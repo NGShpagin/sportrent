@@ -12,7 +12,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateRoleRequestDto {
+public class UpdateRoleRequest {
     @NotBlank(message = "Role name is required")
     @Size(max = 100, message = "Role name must be at most 100 characters")
     private String name;

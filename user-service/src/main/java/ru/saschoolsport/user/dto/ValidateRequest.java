@@ -6,7 +6,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class ValidateRequestDto {
+public class ValidateRequest {
     @NotBlank(message = "username is required")
     private String username;
     @NotBlank(message = "password is required")

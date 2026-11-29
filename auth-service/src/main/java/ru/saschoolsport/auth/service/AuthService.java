@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.saschoolsport.auth.client.UserServiceClient;
-import ru.saschoolsport.auth.dto.LoginRequestDto;
+import ru.saschoolsport.auth.dto.LoginRequest;
 import ru.saschoolsport.auth.dto.LoginResponse;
 import ru.saschoolsport.auth.dto.UserDto;
 import ru.saschoolsport.auth.entity.RefreshToken;
@@ -41,7 +41,7 @@ public class AuthService {
         // 1. Remote call, no transaction.
         UserDto user;
         try {
-            user = userServiceClient.authenticate(new LoginRequestDto(username, password));
+            user = userServiceClient.authenticate(new LoginRequest(username, password));
         } catch (FeignException.NotFound | FeignException.Unauthorized | FeignException.Forbidden e) {
             // One message for all three: never reveal whether the user or the password was wrong.
             throw new BadCredentialsException("Invalid username or password");

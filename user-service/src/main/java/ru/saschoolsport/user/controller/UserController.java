@@ -22,7 +22,7 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping("/internal/auth/validate")
-    public ResponseEntity<UserDto> validateCredentials(@Valid @RequestBody ValidateRequestDto request) {
+    public ResponseEntity<UserDto> validateCredentials(@Valid @RequestBody ValidateRequest request) {
         log.info("Validating credentials for user: {}", request.getUsername());
         try {
             UserDto dto = UserDto.fromEntity(userService.validateCredentials(request.getUsername(), request.getPassword()));

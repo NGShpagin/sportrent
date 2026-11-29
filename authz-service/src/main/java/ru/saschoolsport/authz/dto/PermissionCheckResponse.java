@@ -7,6 +7,6 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class PermissionCheckResponseDto {
+public class PermissionCheckResponse {
     private boolean hasPermission;
 }

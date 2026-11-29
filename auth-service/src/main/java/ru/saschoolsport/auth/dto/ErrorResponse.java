@@ -1,4 +1,4 @@
-package ru.saschoolsport.authz.dto;
+package ru.saschoolsport.auth.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ErrorResponseDto {
+public class ErrorResponse {
     private LocalDateTime timestamp;
     private int status;
     private String error;

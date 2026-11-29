@@ -15,7 +15,7 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.saschoolsport.auth.client.UserServiceClient;
-import ru.saschoolsport.auth.dto.LoginRequestDto;
+import ru.saschoolsport.auth.dto.LoginRequest;
 import ru.saschoolsport.auth.dto.LoginResponse;
 import ru.saschoolsport.auth.dto.UserDto;
 import ru.saschoolsport.auth.entity.RefreshToken;
@@ -97,7 +97,7 @@ class AuthServiceTest {
 
     @Test
     void authenticate_callsUserServiceOutsideTransactionThenCreatesSessionAndTokensInside() {
-        when(userServiceClient.authenticate(any(LoginRequestDto.class))).thenAnswer(i -> {
+        when(userServiceClient.authenticate(any(LoginRequest.class))).thenAnswer(i -> {
             assertThat(inTransaction).as("user-service call must not run inside a transaction").isFalse();
             return user;
         });

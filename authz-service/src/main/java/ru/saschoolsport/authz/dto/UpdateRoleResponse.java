@@ -9,6 +9,6 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateRoleResponseDto {
+public class UpdateRoleResponse {
     private List<Long> notFoundPermissionIds;
 }

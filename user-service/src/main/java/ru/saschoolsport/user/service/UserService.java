@@ -67,8 +67,7 @@ public class UserService {
 
         User user = new User();
         user.setUsername(request.getUsername());
-        // TODO переделать в хэшировка
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setMiddleName(request.getMiddleName());
@@ -115,7 +114,7 @@ public class UserService {
     }
 
     public boolean checkPassword(User user, String rawPassword) {
-        return passwordEncoder.matches(rawPassword, user.getPassword());
+        return passwordEncoder.matches(rawPassword, user.getPasswordHash());
     }
 
     @Transactional(readOnly = true)

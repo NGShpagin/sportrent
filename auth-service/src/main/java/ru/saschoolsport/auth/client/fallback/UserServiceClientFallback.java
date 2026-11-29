@@ -17,7 +17,7 @@ public class UserServiceClientFallback implements FallbackFactory<UserServiceCli
         return new UserServiceClient() {
             @Override
             public ru.saschoolsport.auth.dto.UserDto authenticate(
-                    ru.saschoolsport.auth.dto.LoginRequestDto request) {
+                    ru.saschoolsport.auth.dto.LoginRequest request) {
                 if (cause instanceof FeignException.NotFound) throw (FeignException.NotFound) cause;
                 if (cause instanceof FeignException.Unauthorized) throw (FeignException.Unauthorized) cause;
                 throw new ServiceUnavailableException("user-service is unavailable", cause);

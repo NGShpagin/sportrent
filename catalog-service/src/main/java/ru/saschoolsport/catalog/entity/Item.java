@@ -54,7 +54,7 @@ public class Item {
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false, comment = "Время обновления записи")
-    private Instant updatedAt = Instant.now();
+    private Instant updatedAt;
 
     @Column(name = "deleted_at", comment = "Время удаления записи")
     private Instant deletedAt;

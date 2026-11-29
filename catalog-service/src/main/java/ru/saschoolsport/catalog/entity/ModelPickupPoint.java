@@ -32,5 +32,5 @@ public class ModelPickupPoint {
 
     @UpdateTimestamp
     @Column(name = "updated_at", comment = "Время обновления записи")
-    private Instant updatedAt = Instant.now();
+    private Instant updatedAt;
 }

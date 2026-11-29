@@ -1,7 +1,7 @@
 package ru.saschoolsport.auth.controller;
 
 import ru.saschoolsport.auth.config.ServiceProperties;
-import ru.saschoolsport.auth.dto.LoginRequestDto;
+import ru.saschoolsport.auth.dto.LoginRequest;
 import ru.saschoolsport.auth.dto.LoginResponse;
 import ru.saschoolsport.auth.service.AuthService;
 import ru.saschoolsport.auth.service.JwtService;
@@ -29,11 +29,11 @@ public class AuthController {
     private final ServiceProperties serviceProperties;
 
     @PostMapping("/login")
-    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequestDto loginRequestDto,
+    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest loginRequest,
                                       HttpServletResponse response) {
-        log.info("Login attempt for user: {}", loginRequestDto.getUsername());
+        log.info("Login attempt for user: {}", loginRequest.getUsername());
         LoginResponse loginResponse = authService.authenticate(
-                loginRequestDto.getUsername(), loginRequestDto.getPassword());
+                loginRequest.getUsername(), loginRequest.getPassword());
 
         addRefreshCookie(response, loginResponse.getRefreshToken());
 

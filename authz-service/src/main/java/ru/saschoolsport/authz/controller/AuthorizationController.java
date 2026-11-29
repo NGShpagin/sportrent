@@ -44,12 +44,12 @@ public class AuthorizationController {
     }
 
     @PutMapping("/roles/{id}")
-    public ResponseEntity<UpdateRoleResponseDto> updateRole(
+    public ResponseEntity<UpdateRoleResponse> updateRole(
             @PathVariable("id") Long id,
-            @Valid @RequestBody UpdateRoleRequestDto request
+            @Valid @RequestBody UpdateRoleRequest request
     ) {
         List<Long> notFoundIds = roleService.updateRole(id, request);
-        return ResponseEntity.ok(new UpdateRoleResponseDto(notFoundIds));
+        return ResponseEntity.ok(new UpdateRoleResponse(notFoundIds));
     }
 
     @GetMapping("/roles")
@@ -142,10 +142,10 @@ public class AuthorizationController {
     }
 
     @GetMapping("/internal/permissions/check")
-    public ResponseEntity<PermissionCheckResponseDto> hasPermission(
+    public ResponseEntity<PermissionCheckResponse> hasPermission(
             @RequestHeader("X-User-Id") UUID userId,
             @RequestParam("permission") String permission
     ) {
-        return ResponseEntity.ok(new PermissionCheckResponseDto(permissionService.hasPermission(userId, permission)));
+        return ResponseEntity.ok(new PermissionCheckResponse(permissionService.hasPermission(userId, permission)));
     }
 }

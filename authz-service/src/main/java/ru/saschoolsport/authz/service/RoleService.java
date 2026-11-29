@@ -4,7 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import ru.saschoolsport.authz.dto.UpdateRoleRequestDto;
+import ru.saschoolsport.authz.dto.UpdateRoleRequest;
 import ru.saschoolsport.authz.entity.Role;
 import ru.saschoolsport.authz.entity.UserPermission;
 import ru.saschoolsport.authz.repository.PermissionRepository;
@@ -102,7 +102,7 @@ public class RoleService {
      * Returns IDs of any permission IDs that were not found.
      */
     @Transactional
-    public List<Long> updateRole(Long roleId, UpdateRoleRequestDto request) {
+    public List<Long> updateRole(Long roleId, UpdateRoleRequest request) {
         Role role = roleRepository.findActiveByIdWithPermissions(roleId)
                 .orElseThrow(() -> new EntityNotFoundException("Role not found: " + roleId));
 

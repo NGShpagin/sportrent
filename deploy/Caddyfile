@@ -1,6 +1,13 @@
 # Public entry point: TLS termination + reverse proxy to the gateway (the only exposed service).
 # DOMAIN comes from .env; "localhost" gives a local self-signed certificate for a dry run.
 {$DOMAIN:localhost} {
+	# Postman (PostmanRuntime) aborts the handshake when the server selects
+	# the default hybrid group X25519MLKEM768: "socket disconnected before
+	# secure TLS connection was established". Classical groups keep TLS 1.3.
+	tls {
+		curves x25519 secp256r1 secp384r1
+	}
+
 	encode zstd gzip
 
 	# Never publish actuator endpoints; the compose healthchecks use the internal network.

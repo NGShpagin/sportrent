@@ -16,5 +16,5 @@ public interface UserServiceClient {
 
     @GetMapping("/internal/users")
     UserDto getUser(@RequestParam(value = "userId", required = false) UUID userId,
-                        @RequestParam(value = "username", required = false) String username);
+                        @RequestParam(value = "email", required = false) String email);
 }

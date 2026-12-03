@@ -4,9 +4,12 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.AssertTrue;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -57,6 +60,10 @@ public class Promocode {
 
     @Column(name = "max_total_users", comment = "Максимальное количество использования")
     private Integer maxTotalUsers;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "conditions", comment = "Условия промокода")
+    private Map<String, Object> conditions;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false, comment = "Время создания записи")

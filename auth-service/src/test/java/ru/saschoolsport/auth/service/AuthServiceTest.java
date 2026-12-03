@@ -80,7 +80,7 @@ class AuthServiceTest {
         service = new AuthService(jwtService, userServiceClient, refreshTokenService, sessionService,
                 new TransactionTemplate(tracking));
 
-        user = UserDto.builder().id(userId).username("alice").build();
+        user = UserDto.builder().id(userId).email("alice@example.com").build();
         session = new Session();
         session.setId(sessionId);
     }
@@ -108,7 +108,7 @@ class AuthServiceTest {
         when(jwtService.generateToken(user, sessionId)).thenReturn("access");
         when(refreshTokenService.create(userId, session)).thenReturn(refreshToken("refresh"));
 
-        LoginResponse response = service.authenticate("alice", "pw");
+        LoginResponse response = service.authenticate("alice@example.com", "pw");
 
         assertThat(response.getAccessToken()).isEqualTo("access");
         assertThat(response.getRefreshToken()).isEqualTo("refresh");
@@ -122,9 +122,9 @@ class AuthServiceTest {
             // doThrow: re-stubbing with when(...) would invoke the previous stub and throw
             doThrow(failure).when(userServiceClient).authenticate(any());
 
-            assertThatThrownBy(() -> service.authenticate("alice", "bad"))
+            assertThatThrownBy(() -> service.authenticate("alice@example.com", "bad"))
                     .isInstanceOf(BadCredentialsException.class)
-                    .hasMessage("Invalid username or password");
+                    .hasMessage("Invalid email or password");
         }
         verifyNoInteractions(sessionService, refreshTokenService, jwtService);
     }
@@ -133,7 +133,7 @@ class AuthServiceTest {
     void authenticate_downstreamServerErrorPropagatesAndCreatesNothing() {
         when(userServiceClient.authenticate(any())).thenThrow(FeignTestSupport.serverError());
 
-        assertThatThrownBy(() -> service.authenticate("alice", "pw")).isInstanceOf(FeignException.class);
+        assertThatThrownBy(() -> service.authenticate("alice@example.com", "pw")).isInstanceOf(FeignException.class);
 
         verifyNoInteractions(sessionService, refreshTokenService, jwtService);
     }

@@ -14,7 +14,7 @@ public class UserServiceClientFallback implements FallbackFactory<UserServiceCli
     @Override
     public UserServiceClient create(Throwable cause) {
         log.error("user-service unavailable: {}", cause.getMessage());
-        return (id, username) -> {
+        return (id, email) -> {
             if (cause instanceof FeignException.NotFound) throw (FeignException.NotFound) cause;
             throw new ServiceUnavailableException("user-service is unavailable", cause);
         };

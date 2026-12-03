@@ -23,9 +23,9 @@ public class UserController {
 
     @PostMapping("/internal/auth/validate")
     public ResponseEntity<UserDto> validateCredentials(@Valid @RequestBody ValidateRequest request) {
-        log.info("Validating credentials for user: {}", request.getUsername());
+        log.info("Validating credentials for user: {}", request.getEmail());
         try {
-            UserDto dto = UserDto.fromEntity(userService.validateCredentials(request.getUsername(), request.getPassword()));
+            UserDto dto = UserDto.fromEntity(userService.validateCredentials(request.getEmail(), request.getPassword()));
             return ResponseEntity.ok(dto);
         } catch (EntityNotFoundException | IllegalArgumentException e) {
             // Always return 401 — never reveal whether user or password was wrong
@@ -36,13 +36,13 @@ public class UserController {
     @GetMapping("/internal/users")
     public ResponseEntity<UserDto> getInternalUser(
             @RequestParam(value = "userId", required = false) UUID userId,
-            @RequestParam(value = "username", required = false) String username) {
+            @RequestParam(value = "email", required = false) String email) {
 
-        if ((userId == null && username == null) || (userId != null && username != null)) {
-            throw new IllegalArgumentException("Exactly one of userId or username must be provided");
+        if ((userId == null && email == null) || (userId != null && email != null)) {
+            throw new IllegalArgumentException("Exactly one of userId or email must be provided");
         }
 
-        return ResponseEntity.ok(userService.getInternalUser(userId, username));
+        return ResponseEntity.ok(userService.getInternalUser(userId, email));
     }
 
     @GetMapping("/internal/users/contact-info")
@@ -80,7 +80,7 @@ public class UserController {
 
     @PostMapping("/users/register")
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
-        log.info("Registering new user: {}", request.getUsername());
+        log.info("Registering new user: {}", request.getEmail());
         RegisterResponse body = RegisterResponse.fromEntity(userService.createUser(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }

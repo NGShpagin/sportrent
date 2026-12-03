@@ -1,6 +1,7 @@
 package ru.saschoolsport.user.config;
 
 import ru.saschoolsport.user.dto.RegisterRequest;
+import ru.saschoolsport.user.entity.Sex;
 import ru.saschoolsport.user.repository.UserRepository;
 import ru.saschoolsport.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -27,17 +28,17 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.findByUsernameAndDeletedAtIsNull("admin").isPresent()) {
+        if (userRepository.findByEmailAndDeletedAtIsNull(adminEmail).isPresent()) {
             return;
         }
 
         RegisterRequest dto = new RegisterRequest();
-        dto.setUsername("admin");
+        dto.setEmail(adminEmail);
         dto.setPassword(adminPassword);
         dto.setConfirmPassword(adminPassword);
         dto.setFirstName("Admin");
         dto.setLastName("Admin");
-        dto.setEmail(adminEmail);
+        dto.setSex(Sex.male);
 
         userService.createUser(dto);
         log.info("Default admin user created");

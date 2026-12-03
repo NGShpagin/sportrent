@@ -13,7 +13,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class UserProfileDto {
     private UUID id;
-    private String username;
     private String firstName;
     private String lastName;
     private String middleName;
@@ -22,7 +21,6 @@ public class UserProfileDto {
     public static UserProfileDto fromEntity(User user) {
         return UserProfileDto.builder()
                 .id(user.getId())
-                .username(user.getUsername())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .middleName(user.getMiddleName())

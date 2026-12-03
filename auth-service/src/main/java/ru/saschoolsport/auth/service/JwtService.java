@@ -31,7 +31,7 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String extractUsername(String token) {
+    public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
@@ -61,22 +61,22 @@ public class JwtService {
         return extractExpiration(token).before(new Date());
     }
 
-    public Boolean validateToken(String token, String username) {
-        final String extractedLogin = extractUsername(token);
-        return (extractedLogin.equals(username) && !isTokenExpired(token));
+    public Boolean validateToken(String token, String email) {
+        final String extractedLogin = extractEmail(token);
+        return (extractedLogin.equals(email) && !isTokenExpired(token));
     }
 
     public String generateToken(UserDto user, UUID sessionId) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("sessionId", sessionId.toString());
-        return createToken(claims, user.getUsername());
+        return createToken(claims, user.getEmail());
     }
 
-    private String createToken(Map<String, Object> claims, String username) {
+    private String createToken(Map<String, Object> claims, String email) {
         return Jwts.builder()
                 .claims(claims)
-                .subject(username)
+                .subject(email)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + serviceProperties.getAccessTokenTtl().toMillis()))
                 .signWith(getSignKey(), Jwts.SIG.HS256)  // 👈 Используем getSignKey() напрямую

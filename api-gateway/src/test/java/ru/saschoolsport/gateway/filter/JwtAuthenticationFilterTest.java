@@ -56,7 +56,7 @@ class JwtAuthenticationFilterTest {
 
     private String token(SecretKey signWith, long expiresInMillis) {
         return Jwts.builder()
-                .subject("alice")
+                .subject("alice@example.com")
                 .claim("userId", "user-123")
                 .expiration(new Date(System.currentTimeMillis() + expiresInMillis))
                 .signWith(signWith, Jwts.SIG.HS256)
@@ -66,7 +66,7 @@ class JwtAuthenticationFilterTest {
     private ServerWebExchange get(String path, String authorization) {
         MockServerHttpRequest.BaseBuilder<?> request = MockServerHttpRequest.get(path)
                 .header("X-User-Id", "spoofed-by-client")
-                .header("X-Username", "spoofed-by-client");
+                .header("X-Email", "spoofed-by-client");
         if (authorization != null) {
             request.header("Authorization", authorization);
         }
@@ -83,7 +83,7 @@ class JwtAuthenticationFilterTest {
         verify(chain).filter(forwarded.capture());
         var headers = forwarded.getValue().getRequest().getHeaders();
         assertThat(headers.get("X-User-Id")).containsExactly("user-123");   // spoofed value is gone
-        assertThat(headers.get("X-Username")).containsExactly("alice");
+        assertThat(headers.get("X-Email")).containsExactly("alice@example.com");
     }
 
     @Test

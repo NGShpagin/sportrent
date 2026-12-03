@@ -3,6 +3,7 @@ package ru.saschoolsport.user.dto;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
+import ru.saschoolsport.user.entity.Sex;
 
 import java.time.LocalDate;
 
@@ -10,10 +11,10 @@ import java.time.LocalDate;
 @Setter
 public class RegisterRequest {
 
-    @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
-    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Username can only contain letters, numbers, dots, underscores and hyphens")
-    private String username;
+    @NotBlank(message = "email is required")
+    @Email(message = "Invalid email format")
+    @Size(max = 255, message = "Email must be less than 255 characters")
+    private String email;
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 100, message = "Password must be between 8 and 100 characters")
@@ -27,22 +28,21 @@ public class RegisterRequest {
     private String confirmPassword;
 
     @NotBlank(message = "First name is required")
-    @Size(min = 2, max = 50, message = "First name must be between 2 and 50 characters")
+    @Size(min = 2, max = 100, message = "First name must be between 2 and 100 characters")
     @Pattern(regexp = "^[a-zA-Zа-яА-Я\\s-]+$", message = "First name can only contain letters, spaces and hyphens")
     private String firstName;
 
     @NotBlank(message = "Last name is required")
-    @Size(max = 50, message = "Last name must be less than 50 characters")
+    @Size(max = 100, message = "Last name must be less than 100 characters")
     @Pattern(regexp = "^[a-zA-Zа-яА-Я\\s-]*$", message = "Last name can only contain letters, spaces and hyphens")
     private String lastName;
 
-    @Size(max = 50, message = "Middle name must be less than 50 characters")
+    @Size(max = 100, message = "Middle name must be less than 100 characters")
     @Pattern(regexp = "^[a-zA-Zа-яА-Я\\s-]*$", message = "Middle name can only contain letters, spaces and hyphens")
     private String middleName;
 
-    @Email(message = "Invalid email format")
-    @Size(max = 100, message = "Email must be less than 100 characters")
-    private String email;
+    @NotNull(message = "sex is required")
+    private Sex sex;
 
     @Past(message = "Birth date must be in the past")
     private LocalDate birthDate;

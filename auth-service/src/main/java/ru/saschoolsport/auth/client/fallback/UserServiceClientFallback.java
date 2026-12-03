@@ -24,7 +24,7 @@ public class UserServiceClientFallback implements FallbackFactory<UserServiceCli
             }
 
             @Override
-            public ru.saschoolsport.auth.dto.UserDto getUser(java.util.UUID userId, String username) {
+            public ru.saschoolsport.auth.dto.UserDto getUser(java.util.UUID userId, String email) {
                 if (cause instanceof FeignException.NotFound) throw (FeignException.NotFound) cause;
                 throw new ServiceUnavailableException("user-service is unavailable", cause);
             }

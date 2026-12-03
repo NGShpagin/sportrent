@@ -31,11 +31,11 @@ public class RestExceptionHandler {
         return error(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
-    /** Lost a race against the unique constraints on username/email. */
+    /** Lost a race against the unique constraint on email. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleIntegrity(DataIntegrityViolationException ex) {
         log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
-        return error(HttpStatus.CONFLICT, "Conflict", "Username or email already in use");
+        return error(HttpStatus.CONFLICT, "Conflict", "Email already in use");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

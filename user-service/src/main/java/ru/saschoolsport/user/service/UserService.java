@@ -27,7 +27,7 @@ import java.util.UUID;
 public class UserService {
 
     private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of(
-            "username", "firstName", "lastName", "middleName", "createdAt", "updatedAt"
+            "email", "firstName", "lastName", "middleName", "createdAt", "updatedAt"
     );
 
     private final UserRepository userRepository;
@@ -45,10 +45,10 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserDto getInternalUser(UUID userId, String username) {
+    public UserDto getInternalUser(UUID userId, String email) {
         User user = userId != null
                 ? userRepository.findByIdAndDeletedAtIsNull(userId).orElse(null)
-                : userRepository.findByUsernameAndDeletedAtIsNull(username).orElse(null);
+                : userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
 
         if (user == null) {
             throw new EntityNotFoundException("User not found");
@@ -58,20 +58,17 @@ public class UserService {
 
     @Transactional
     public User createUser(RegisterRequest request) {
-        if (userRepository.existsByUsernameAndDeletedAtIsNull(request.getUsername())) {
-            throw new EntityExistsException("Username already taken: " + request.getUsername());
-        }
-        if (request.getEmail() != null && userRepository.existsByEmailAndDeletedAtIsNull(request.getEmail())) {
+        if (userRepository.existsByEmailAndDeletedAtIsNull(request.getEmail())) {
             throw new EntityExistsException("Email already registered: " + request.getEmail());
         }
 
         User user = new User();
-        user.setUsername(request.getUsername());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setMiddleName(request.getMiddleName());
         user.setEmail(request.getEmail());
+        user.setSex(request.getSex());
         user.setBirthDate(request.getBirthDate());
 
         User savedUser = userRepository.save(user);
@@ -134,8 +131,8 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public User validateCredentials(String username, String password) {
-        User user = userRepository.findByUsernameAndDeletedAtIsNull(username)
+    public User validateCredentials(String email, String password) {
+        User user = userRepository.findByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
         if (!checkPassword(user, password)) {
             throw new IllegalArgumentException("Invalid password");
@@ -154,7 +151,7 @@ public class UserService {
 
     private String resolveSortProperty(String sortBy) {
         if (sortBy == null || sortBy.isBlank()) {
-            return "username";
+            return "email";
         }
         if (ALLOWED_SORT_PROPERTIES.contains(sortBy)) {
             return sortBy;
@@ -188,7 +185,7 @@ public class UserService {
 
     private Sort sanitizeSort(Sort sort) {
         if (sort.isUnsorted()) {
-            return Sort.by(Sort.Direction.ASC, "username");
+            return Sort.by(Sort.Direction.ASC, "email");
         }
         for (Sort.Order order : sort) {
             if (!ALLOWED_SORT_PROPERTIES.contains(order.getProperty())) {

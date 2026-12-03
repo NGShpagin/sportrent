@@ -12,13 +12,12 @@ import java.util.UUID;
 @AllArgsConstructor
 public class RegisterResponse {
     private UUID id;
-    private String username;
+    private String email;
 
-    // Конвертер из Entity в DTO (без пароля!)
     public static RegisterResponse fromEntity(User user) {
         return RegisterResponse.builder()
                 .id(user.getId())
-                .username(user.getUsername())
+                .email(user.getEmail())
                 .build();
     }
 }

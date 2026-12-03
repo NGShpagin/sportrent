@@ -35,16 +35,16 @@ public class AuthService {
     private final SessionService sessionService;
     private final TransactionTemplate transactionTemplate;
 
-    public LoginResponse authenticate(String username, String password) {
-        log.info("Authenticating user: {}", username);
+    public LoginResponse authenticate(String email, String password) {
+        log.info("Authenticating user: {}", email);
 
         // 1. Remote call, no transaction.
         UserDto user;
         try {
-            user = userServiceClient.authenticate(new LoginRequest(username, password));
+            user = userServiceClient.authenticate(new LoginRequest(email, password));
         } catch (FeignException.NotFound | FeignException.Unauthorized | FeignException.Forbidden e) {
             // One message for all three: never reveal whether the user or the password was wrong.
-            throw new BadCredentialsException("Invalid username or password");
+            throw new BadCredentialsException("Invalid email or password");
         }
         // Other FeignException (5xx, network) propagates as-is -> handled as 503 by RestExceptionHandler
 

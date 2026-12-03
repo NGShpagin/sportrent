@@ -23,24 +23,31 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(unique = true, updatable = false, nullable = false, length = 50)
-    private String username;
-
     @ToString.Exclude
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = false, length = 60)
     private String passwordHash;
 
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "middle_name", length = 50)
+    @Column(name = "middle_name", length = 100)
     private String middleName;
 
-    @Column(unique = true, length = 50)
+    @Column(name = "email", unique = true, nullable = false)
     private String email;
+
+    @Column(name = "phone_number", length = 15)
+    private String phoneNumber;
+
+    @Column(name = "current_balance_points", nullable = false)
+    private Integer currentBalancePoints = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sex", nullable = false, length = 10)
+    private Sex sex;
 
     @Column(name = "birth_date")
     private LocalDate birthDate;

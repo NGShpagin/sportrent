@@ -86,12 +86,12 @@ public class UserRoleService {
     }
 
     /**
-     * Resolves username → UUID via user-service, then delegates to assignRoleToUser.
-     * Used by DataInitializer where only the username is known.
+     * Resolves email → UUID via user-service, then delegates to assignRoleToUser.
+     * Used by DataInitializer where only the email is known.
      * Feign call is intentionally outside any DB transaction.
      */
-    public void assignRoleByUsername(String username, Long roleId) {
-        var user = userServiceClient.getUser(null, username);
+    public void assignRoleByEmail(String email, Long roleId) {
+        var user = userServiceClient.getUser(null, email);
         assignRoleToUser(user.getId(), roleId);
     }
 

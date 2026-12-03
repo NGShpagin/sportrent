@@ -40,8 +40,8 @@ class UserControllerTest {
     }
 
     private static final String VALID_REGISTRATION = """
-            {"username":"newuser","password":"Passw0rd@1","confirmPassword":"Passw0rd@1",
-             "firstName":"Test","lastName":"User"}""";
+            {"email":"newuser@example.com","password":"Passw0rd@1","confirmPassword":"Passw0rd@1",
+             "firstName":"Test","lastName":"User","sex":"male"}""";
 
     @Test
     void internalLookupOfUnknownUserIs404NotA500() throws Exception {
@@ -56,7 +56,7 @@ class UserControllerTest {
     @Test
     void internalLookupNeedsExactlyOneIdentifier() throws Exception {
         mvc.perform(get("/internal/users")).andExpect(status().isBadRequest());
-        mvc.perform(get("/internal/users").param("userId", ID.toString()).param("username", "x"))
+        mvc.perform(get("/internal/users").param("userId", ID.toString()).param("email", "x@example.com"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(userService);
     }
@@ -69,19 +69,19 @@ class UserControllerTest {
     }
 
     @Test
-    void registeringTakenUsernameIs409NotA500() throws Exception {
-        when(userService.createUser(any())).thenThrow(new EntityExistsException("Username already taken: newuser"));
+    void registeringTakenEmailIs409NotA500() throws Exception {
+        when(userService.createUser(any())).thenThrow(new EntityExistsException("Email already registered: newuser@example.com"));
 
         mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Username already taken: newuser"));
+                .andExpect(jsonPath("$.message").value("Email already registered: newuser@example.com"));
     }
 
     @Test
     void registerReturns201() throws Exception {
         User saved = new User();
         saved.setId(ID);
-        saved.setUsername("newuser");
+        saved.setEmail("newuser@example.com");
         when(userService.createUser(any())).thenReturn(saved);
 
         mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
@@ -92,25 +92,25 @@ class UserControllerTest {
     @Test
     void registerRejectsWeakPasswordAndMismatchWithAReadableMessage() throws Exception {
         mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"newuser\",\"password\":\"x\",\"confirmPassword\":\"x\","
-                                + "\"firstName\":\"Test\",\"lastName\":\"User\"}"))
+                        .content("{\"email\":\"newuser@example.com\",\"password\":\"x\",\"confirmPassword\":\"x\","
+                                + "\"firstName\":\"Test\",\"lastName\":\"User\",\"sex\":\"female\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validation failed"));
 
         mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"newuser\",\"password\":\"Passw0rd@1\",\"confirmPassword\":\"Other0@pw\","
-                                + "\"firstName\":\"Test\",\"lastName\":\"User\"}"))
+                        .content("{\"email\":\"newuser@example.com\",\"password\":\"Passw0rd@1\",\"confirmPassword\":\"Other0@pw\","
+                                + "\"firstName\":\"Test\",\"lastName\":\"User\",\"sex\":\"male\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(userService);
     }
 
     @Test
     void credentialCheckNeverRevealsWhetherUserOrPasswordWasWrong() throws Exception {
-        when(userService.validateCredentials("alice", "bad")).thenThrow(new IllegalArgumentException("Invalid password"));
-        when(userService.validateCredentials("nobody", "x")).thenThrow(new EntityNotFoundException("User not found"));
+        when(userService.validateCredentials("alice@example.com", "bad")).thenThrow(new IllegalArgumentException("Invalid password"));
+        when(userService.validateCredentials("nobody@example.com", "x")).thenThrow(new EntityNotFoundException("User not found"));
 
         for (String body : new String[]{
-                "{\"username\":\"alice\",\"password\":\"bad\"}", "{\"username\":\"nobody\",\"password\":\"x\"}"}) {
+                "{\"email\":\"alice@example.com\",\"password\":\"bad\"}", "{\"email\":\"nobody@example.com\",\"password\":\"x\"}"}) {
             mvc.perform(post("/internal/auth/validate").contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isUnauthorized())
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));

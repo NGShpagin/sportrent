@@ -9,6 +9,7 @@ import ru.saschoolsport.authz.service.UserRoleService;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,9 @@ public class DataInitializer implements CommandLineRunner {
     private final RoleService roleService;
     private final PermissionService permissionService;
     private final UserRoleService userRoleService;
+
+    @Value("${app.admin.email:admin@saschoolsport.ru}")
+    private String adminEmail;
 
     @Override
     public void run(String... args) {
@@ -66,8 +70,8 @@ public class DataInitializer implements CommandLineRunner {
     private void assignAdminRoleWithRetry(Long adminRoleId) {
         for (int attempt = 1; attempt <= ADMIN_ASSIGN_RETRIES; attempt++) {
             try {
-                userRoleService.assignRoleByUsername("admin", adminRoleId);
-                log.info("Admin role assigned to user 'admin'");
+                userRoleService.assignRoleByEmail(adminEmail, adminRoleId);
+                log.info("Admin role assigned to {}", adminEmail);
                 return;
             } catch (FeignException.NotFound e) {
                 log.info("Attempt {}/{}: admin user not yet available in user-service, retrying in {}ms...",

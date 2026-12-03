@@ -28,7 +28,7 @@ import java.util.Optional;
 public class JwtAuthenticationFilter implements WebFilter {
 
     /** Headers injected by the gateway — must be stripped from client requests to prevent forgery. */
-    private static final List<String> GATEWAY_HEADERS = List.of("X-Username", "X-User-Id");
+    private static final List<String> GATEWAY_HEADERS = List.of("X-Email", "X-User-Id");
 
     private final JwtService jwtService;
     private final String[] publicExactPaths;
@@ -58,19 +58,19 @@ public class JwtAuthenticationFilter implements WebFilter {
         }
 
         Claims claims = claimsOpt.get();
-        String username = claims.getSubject();
+        String email = claims.getSubject();
         Object userIdRaw = claims.get("userId");
         String userId = userIdRaw != null ? userIdRaw.toString() : null;
 
         UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(username, null, List.of());
+                new UsernamePasswordAuthenticationToken(email, null, List.of());
         SecurityContext securityContext = new SecurityContextImpl(authentication);
 
         ServerWebExchange mutatedExchange = exchange.mutate()
                 .request(request -> request
                         // Strip any client-supplied gateway headers to prevent header injection.
                         .headers(headers -> GATEWAY_HEADERS.forEach(headers::remove))
-                        .header("X-Username", username)
+                        .header("X-Email", email)
                         .header("X-User-Id", userId))
                 .build();
 

@@ -31,9 +31,9 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest loginRequest,
                                       HttpServletResponse response) {
-        log.info("Login attempt for user: {}", loginRequest.getUsername());
+        log.info("Login attempt for user: {}", loginRequest.getEmail());
         LoginResponse loginResponse = authService.authenticate(
-                loginRequest.getUsername(), loginRequest.getPassword());
+                loginRequest.getEmail(), loginRequest.getPassword());
 
         addRefreshCookie(response, loginResponse.getRefreshToken());
 

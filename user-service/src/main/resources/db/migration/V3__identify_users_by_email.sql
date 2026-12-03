@@ -1,8 +1,6 @@
 -- Identify users by email and add balance history and employees.
-
-UPDATE users
-SET email = id::text || '@migrated.local'
-WHERE email IS NULL OR btrim(email) = '';
+-- Widen email before backfill: "<uuid>@migrated.local" is 51 characters
+-- and does not fit in the original varchar(50).
 
 ALTER TABLE users
     ALTER COLUMN password_hash TYPE varchar(60),
@@ -10,6 +8,10 @@ ALTER TABLE users
     ALTER COLUMN first_name TYPE varchar(100),
     ALTER COLUMN last_name TYPE varchar(100),
     ALTER COLUMN middle_name TYPE varchar(100);
+
+UPDATE users
+SET email = id::text || '@migrated.local'
+WHERE email IS NULL OR btrim(email) = '';
 
 ALTER TABLE users
     ALTER COLUMN email SET NOT NULL;

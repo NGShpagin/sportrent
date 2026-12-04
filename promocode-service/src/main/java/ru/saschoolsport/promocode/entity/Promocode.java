@@ -40,8 +40,8 @@ public class Promocode {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "name", nullable = false, length = 24, comment = "Название промокода")
-    private String name;
+    @Column(name = "code", nullable = false, length = 24, unique = true, comment = "Код промокода")
+    private String code;
 
     @Column(name = "start_date", nullable = false, comment = "Начало действия промокода")
     private Instant startDate;

@@ -62,11 +62,20 @@ public class PermissionService {
      */
     @Transactional
     public UserPermission findOrCreate(String resource, String action, String description) {
-        String name = resource + ":" + action;
+        return findOrCreate(resource + ":" + action, resource, action, description);
+    }
+
+    /**
+     * Same as {@link #findOrCreate(String, String, String)}, but stores {@code name} as given.
+     * The usual name is {@code resource + ":" + action}; catalog permissions use a dotted name.
+     */
+    @Transactional
+    public UserPermission findOrCreate(String name, String resource, String action, String description) {
         return permissionRepository.findByName(name)
                 .orElseGet(() -> {
-                    UserPermission p = new UserPermission(resource, action, description);
-                    UserPermission saved = permissionRepository.save(p);
+                    UserPermission permission = new UserPermission(resource, action, description);
+                    permission.setName(name);
+                    UserPermission saved = permissionRepository.save(permission);
                     log.info("Created permission: {}", saved.getName());
                     return saved;
                 });

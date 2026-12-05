@@ -69,9 +69,7 @@ public class OrderItem {
             if (returnedQuantity < 0) {
                 return false;
             }
-            if (issuedQuantity != null && returnedQuantity > issuedQuantity) {
-                return false;
-            }
+            return issuedQuantity == null || returnedQuantity <= issuedQuantity;
         }
         return true;
     }

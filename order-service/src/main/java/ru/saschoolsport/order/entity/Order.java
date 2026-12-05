@@ -45,6 +45,9 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name = "order_number", nullable = false, comment = "Номер заказа")
+    private String orderNumber;
+
     @Column(name = "user_id", nullable = false, comment = "Ссылка на айди пользователя")
     private UUID userId;
 

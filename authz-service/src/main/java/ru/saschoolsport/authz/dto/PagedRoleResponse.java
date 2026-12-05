@@ -26,15 +26,13 @@ public class PagedRoleResponse {
 
     @Getter
     @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class PagedRole {
+    private static class PagedRole {
         private Long id;
         private String code;
         private String name;
         private String description;
 
-        public static PagedRole fromEntity(Role entity) {
+        private static PagedRole fromEntity(Role entity) {
             return PagedRole.builder()
                     .id(entity.getId())
                     .code(entity.getCode())

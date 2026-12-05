@@ -40,6 +40,12 @@ public class DataInitializer implements CommandLineRunner {
         UserPermission userUpdate    = permissionService.findOrCreate("users",   "update",  "Update users");
         UserPermission userDelete    = permissionService.findOrCreate("users",   "delete",  "Delete users");
         UserPermission rolesManage   = permissionService.findOrCreate("roles",   "manage",  "Manage roles");
+        UserPermission modelsRead    = permissionService.findOrCreate(
+                "catalog-service.models.read", "catalog-service.models", "read", "View catalog models");
+        UserPermission categoriesRead = permissionService.findOrCreate(
+                "catalog-service.categories.read", "catalog-service.categories", "read", "View catalog categories");
+        UserPermission ordersRead = permissionService.findOrCreate(
+                "order-service.orders.read", "order-service.orders", "read", "View all orders");
 
         // 2. Seed ADMIN role (idempotent)
         Role adminRole = roleService.findOrCreate("ROLE_ADMIN", "Administrator", "Full system access");
@@ -52,15 +58,23 @@ public class DataInitializer implements CommandLineRunner {
                 userCreate.getId(),
                 userUpdate.getId(),
                 userDelete.getId(),
-                rolesManage.getId()
+                rolesManage.getId(),
+                modelsRead.getId(),
+                categoriesRead.getId(),
+                ordersRead.getId()
         ));
 
         roleService.addRolePermissions(workerRole.getId(), Set.of(
-                userRead.getId()
+                userRead.getId(),
+                modelsRead.getId(),
+                categoriesRead.getId(),
+                ordersRead.getId()
         ));
 
         roleService.addRolePermissions(userRole.getId(), Set.of(
-                userRead.getId()
+                userRead.getId(),
+                modelsRead.getId(),
+                categoriesRead.getId()
         ));
 
         // 4. Assign admin role — retry because user-service may still be initializing

@@ -88,9 +88,35 @@ class PermissionAuthorizationFilterTest {
     }
 
     @Test
+    void catalogCategoryListRequiresCatalogCategoriesRead() {
+        assertRule(HttpMethod.GET, "/api/categories", Kind.REQUIRE, "catalog-service.categories.read");
+        assertRule(HttpMethod.HEAD, "/api/categories", Kind.REQUIRE, "catalog-service.categories.read");
+        assertRule(HttpMethod.POST, "/api/categories", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/categories/1", Kind.DENY, null);
+    }
+
+    @Test
+    void catalogModelListRequiresCatalogModelsRead() {
+        assertRule(HttpMethod.GET, "/api/models", Kind.REQUIRE, "catalog-service.models.read");
+        assertRule(HttpMethod.HEAD, "/api/models", Kind.REQUIRE, "catalog-service.models.read");
+        assertRule(HttpMethod.POST, "/api/models", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/models/1", Kind.DENY, null);
+    }
+
+    @Test
     void currentUserEndpointsOnlyNeedAuthentication() {
         assertRule(HttpMethod.GET, "/api/me/profile", Kind.SKIP, null);
         assertRule(HttpMethod.GET, "/api/me/permissions", Kind.SKIP, null);
+        assertRule(HttpMethod.GET, "/api/v1/me/orders", Kind.SKIP, null);
+        assertRule(HttpMethod.HEAD, "/api/v1/me/orders", Kind.SKIP, null);
+        assertRule(HttpMethod.POST, "/api/v1/me/orders", Kind.DENY, null);
+    }
+
+    @Test
+    void allOrdersListRequiresOrdersRead() {
+        assertRule(HttpMethod.POST, "/api/orders", Kind.REQUIRE, "order-service.orders.read");
+        assertRule(HttpMethod.GET, "/api/orders", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/orders/1", Kind.DENY, null);
     }
 
     @Test

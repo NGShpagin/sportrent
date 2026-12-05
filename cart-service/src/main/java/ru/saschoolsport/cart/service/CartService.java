@@ -1,0 +1,72 @@
+package ru.saschoolsport.cart.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import ru.saschoolsport.cart.client.CatalogServiceClient;
+import ru.saschoolsport.cart.dto.GetModelsInfoInternalRequest;
+import ru.saschoolsport.cart.dto.GetModelsInfoInternalResponse;
+import ru.saschoolsport.cart.dto.GetUserCartResponse;
+import ru.saschoolsport.cart.entity.Cart;
+import ru.saschoolsport.cart.entity.CartItem;
+import ru.saschoolsport.cart.repository.CartItemRepository;
+import ru.saschoolsport.cart.repository.CartRepository;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CartService {
+    private final CartRepository cartRepository;
+    private final CartItemRepository cartItemRepository;
+    private final CatalogServiceClient catalogServiceClient;
+
+    public GetUserCartResponse getUserCart(UUID userId) {
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow();
+        List<CartItem> cartItems = cartItemRepository.findAllByCartId(cart.getId());
+        Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);
+
+        List<GetUserCartResponse.CartItemDto> items = cartItems.stream()
+                .map(item -> toCartItem(item, models.get(item.getEquipmentId())))
+                .toList();
+        return GetUserCartResponse.fromEntity(cart, items);
+    }
+
+    private Map<UUID, GetModelsInfoInternalResponse.ModelDto> loadModels(List<CartItem> cartItems) {
+        List<UUID> modelIds = cartItems.stream()
+                .map(CartItem::getEquipmentId)
+                .distinct()
+                .toList();
+        if (modelIds.isEmpty()) {
+            return Map.of();
+        }
+        GetModelsInfoInternalResponse info = catalogServiceClient.getModelsInfo(
+                new GetModelsInfoInternalRequest(modelIds));
+        if (info.getModels() == null) {
+            return Map.of();
+        }
+        return info.getModels().stream()
+                .filter(model -> model.getId() != null)
+                .collect(Collectors.toMap(
+                        GetModelsInfoInternalResponse.ModelDto::getId,
+                        Function.identity(),
+                        (left, right) -> left));
+    }
+
+    private static GetUserCartResponse.CartItemDto toCartItem(
+            CartItem item,
+            GetModelsInfoInternalResponse.ModelDto model) {
+        Float price = model == null || model.getPricePerHour() == null
+                ? null
+                : model.getPricePerHour().floatValue();
+        return GetUserCartResponse.CartItemDto.builder()
+                .id(item.getId())
+                .name(model == null ? null : model.getItemName())
+                .quantity(item.getQuantity())
+                .price(price)
+                .build();
+    }
+}

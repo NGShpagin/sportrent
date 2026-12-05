@@ -1,0 +1,36 @@
+package ru.saschoolsport.catalog.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import ru.saschoolsport.catalog.dto.GetModelsInfoInternalRequest;
+import ru.saschoolsport.catalog.dto.GetModelsInfoInternalResponse;
+import ru.saschoolsport.catalog.dto.GetModelsResponse;
+import ru.saschoolsport.catalog.service.ModelService;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/")
+@RequiredArgsConstructor
+public class ModelController {
+
+    private final ModelService modelService;
+
+    @GetMapping("/models")
+    public ResponseEntity<GetModelsResponse> getModels(
+            @RequestHeader(value = "X-User-Id") UUID userId,
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            @RequestParam(value = "sort_by", defaultValue = "name") String sortBy,
+            @RequestParam(value = "sort_dir", defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(GetModelsResponse.from(modelService.getModels(page, size, sortBy, sortDir)));
+    }
+
+    @PostMapping("/internal/models/info")
+    public ResponseEntity<GetModelsInfoInternalResponse> getModelsInfoInternal(
+            @Valid @RequestBody GetModelsInfoInternalRequest request) {
+        return ResponseEntity.ok(modelService.getModelsInternal(request.getModelIds()));
+    }
+}

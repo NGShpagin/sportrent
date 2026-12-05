@@ -161,12 +161,8 @@ gateway:
         paths: ["/api/v1/categories"]
         permission: catalog-service.categories.read
 
-      - methods: [POST]
-        paths: ["/api/v1/orders"]
-        permission: order-service.orders.read
-
       - methods: [GET, HEAD]
-        paths: ["/api/v1/orders/*"]
+        paths: ["/api/v1/orders", "/api/v1/orders/*"]
         permission: order-service.orders.read
 
       - methods: [GET, HEAD]

@@ -18,7 +18,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping("/v1/orders")
+    @GetMapping("/v1/orders")
     public ResponseEntity<GetOrdersResponse> getOrders(
             @RequestHeader(value = "X-User-Id") UUID userId,
             @RequestParam(value = "page", defaultValue = "1") int page,

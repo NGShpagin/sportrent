@@ -128,8 +128,9 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void allOrdersListRequiresOrdersRead() {
-        assertRule(HttpMethod.POST, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.read");
-        assertRule(HttpMethod.GET, "/api/v1/orders", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.read");
+        assertRule(HttpMethod.HEAD, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.read");
+        assertRule(HttpMethod.POST, "/api/v1/orders", Kind.DENY, null);
         assertRule(HttpMethod.GET, "/api/v1/orders/1", Kind.REQUIRE, "order-service.orders.read");
         assertRule(HttpMethod.POST, "/api/orders", Kind.DENY, null);
     }

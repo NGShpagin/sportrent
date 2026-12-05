@@ -113,6 +113,17 @@ class PermissionAuthorizationFilterTest {
     }
 
     @Test
+    void cartRequiresOwnCartPermissions() {
+        assertRule(HttpMethod.GET, "/api/cart", Kind.REQUIRE, "cart-service.cart.read");
+        assertRule(HttpMethod.HEAD, "/api/cart", Kind.REQUIRE, "cart-service.cart.read");
+        assertRule(HttpMethod.POST, "/api/cart", Kind.DENY, null);
+        assertRule(HttpMethod.POST, "/api/cart-items", Kind.REQUIRE, "cart-service.cart-items.create");
+        assertRule(HttpMethod.DELETE, "/api/cart-items/1", Kind.REQUIRE, "cart-service.cart-items.delete");
+        assertRule(HttpMethod.GET, "/api/cart-items", Kind.DENY, null);
+        assertRule(HttpMethod.DELETE, "/api/cart-items", Kind.DENY, null);
+    }
+
+    @Test
     void allOrdersListRequiresOrdersRead() {
         assertRule(HttpMethod.POST, "/api/orders", Kind.REQUIRE, "order-service.orders.read");
         assertRule(HttpMethod.GET, "/api/orders", Kind.DENY, null);

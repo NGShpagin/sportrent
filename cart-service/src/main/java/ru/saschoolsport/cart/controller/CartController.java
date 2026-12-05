@@ -1,8 +1,10 @@
 package ru.saschoolsport.cart.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import ru.saschoolsport.cart.dto.AddItemToCartRequest;
 import ru.saschoolsport.cart.dto.GetUserCartResponse;
 import ru.saschoolsport.cart.service.CartService;
 
@@ -18,5 +20,19 @@ public class CartController {
     @GetMapping("/cart")
     public ResponseEntity<GetUserCartResponse> getUserCart(@RequestHeader("X-User-Id")UUID userId) {
         return ResponseEntity.ok(cartService.getUserCart(userId));
+    }
+
+    @PostMapping("/cart-items")
+    public ResponseEntity<Void> addModelToCart(@RequestHeader("X-User-Id") UUID userId,
+                                           @Valid @RequestBody AddItemToCartRequest request) {
+        cartService.addModelToCart(userId, request.getModelId());
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/cart-items/{id}")
+    public ResponseEntity<Void> deleteItemToCart(@RequestHeader("X-User-Id") UUID userId,
+                                              @PathVariable UUID id) {
+        cartService.deleteCartItem(userId, id);
+        return ResponseEntity.ok().build();
     }
 }

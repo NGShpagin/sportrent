@@ -80,6 +80,20 @@ spring:
               filters:
                 - StripPrefix=2
 
+            - id: cart
+              uri: lb://cart-service
+              predicates:
+                - Path=/api/cart
+              filters:
+                - StripPrefix=1
+
+            - id: cart-items
+              uri: lb://cart-service
+              predicates:
+                - Path=/api/cart-items, /api/cart-items/**
+              filters:
+                - StripPrefix=1
+
 eureka:
   instance:
     lease-renewal-interval-in-seconds: 5
@@ -150,6 +164,18 @@ gateway:
       - methods: [POST]
         paths: ["/api/orders"]
         permission: order-service.orders.read
+
+      - methods: [GET, HEAD]
+        paths: ["/api/cart"]
+        permission: cart-service.cart.read
+
+      - methods: [POST]
+        paths: ["/api/cart-items"]
+        permission: cart-service.cart-items.create
+
+      - methods: [DELETE]
+        paths: ["/api/cart-items/*"]
+        permission: cart-service.cart-items.delete
 
 
 app:

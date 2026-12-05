@@ -52,4 +52,8 @@ public class Cart {
     public boolean isRentalDurationValid() {
         return rentDurationHours == null || rentDurationHours > 0;
     }
+
+    public Cart(UUID userId) {
+        this.userId = userId;
+    }
 }

@@ -46,6 +46,12 @@ public class DataInitializer implements CommandLineRunner {
                 "catalog-service.categories.read", "catalog-service.categories", "read", "View catalog categories");
         UserPermission ordersRead = permissionService.findOrCreate(
                 "order-service.orders.read", "order-service.orders", "read", "View all orders");
+        UserPermission cartRead = permissionService.findOrCreate(
+                "cart-service.cart.read", "cart-service.cart", "read", "View own cart");
+        UserPermission cartItemCreate = permissionService.findOrCreate(
+                "cart-service.cart-items.create", "cart-service.cart-items", "create", "Add a model to the cart");
+        UserPermission cartItemDelete = permissionService.findOrCreate(
+                "cart-service.cart-items.delete", "cart-service.cart-items", "delete", "Remove an item from the cart");
 
         // 2. Seed ADMIN role (idempotent)
         Role adminRole = roleService.findOrCreate("ROLE_ADMIN", "Administrator", "Full system access");
@@ -61,20 +67,29 @@ public class DataInitializer implements CommandLineRunner {
                 rolesManage.getId(),
                 modelsRead.getId(),
                 categoriesRead.getId(),
-                ordersRead.getId()
+                ordersRead.getId(),
+                cartRead.getId(),
+                cartItemCreate.getId(),
+                cartItemDelete.getId()
         ));
 
         roleService.addRolePermissions(workerRole.getId(), Set.of(
                 userRead.getId(),
                 modelsRead.getId(),
                 categoriesRead.getId(),
-                ordersRead.getId()
+                ordersRead.getId(),
+                cartRead.getId(),
+                cartItemCreate.getId(),
+                cartItemDelete.getId()
         ));
 
         roleService.addRolePermissions(userRole.getId(), Set.of(
                 userRead.getId(),
                 modelsRead.getId(),
-                categoriesRead.getId()
+                categoriesRead.getId(),
+                cartRead.getId(),
+                cartItemCreate.getId(),
+                cartItemDelete.getId()
         ));
 
         // 4. Assign admin role — retry because user-service may still be initializing

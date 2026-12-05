@@ -1,7 +1,9 @@
 package ru.saschoolsport.cart.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.saschoolsport.cart.client.CatalogServiceClient;
 import ru.saschoolsport.cart.dto.GetModelsInfoInternalRequest;
 import ru.saschoolsport.cart.dto.GetModelsInfoInternalResponse;
@@ -11,9 +13,7 @@ import ru.saschoolsport.cart.entity.CartItem;
 import ru.saschoolsport.cart.repository.CartItemRepository;
 import ru.saschoolsport.cart.repository.CartRepository;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -25,7 +25,8 @@ public class CartService {
     private final CatalogServiceClient catalogServiceClient;
 
     public GetUserCartResponse getUserCart(UUID userId) {
-        Cart cart = cartRepository.findByUserId(userId).orElseThrow();
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
         List<CartItem> cartItems = cartItemRepository.findAllByCartId(cart.getId());
         Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);
 
@@ -33,6 +34,30 @@ public class CartService {
                 .map(item -> toCartItem(item, models.get(item.getEquipmentId())))
                 .toList();
         return GetUserCartResponse.fromEntity(cart, items);
+    }
+
+    public void addModelToCart(UUID userId, UUID modelId) {
+        Cart cart = cartRepository.findByUserId(userId).orElse(cartRepository.save(new Cart(userId)));
+        GetModelsInfoInternalResponse info = catalogServiceClient.getModelsInfo(
+                new GetModelsInfoInternalRequest(Collections.singletonList(modelId)));
+        if (info.getModels() == null || info.getModels().isEmpty()) {
+            throw new EntityNotFoundException("Model not found");
+        }
+        CartItem cartItem = new CartItem();
+        cartItem.setCart(cart);
+        cartItem.setEquipmentId(modelId);
+        cartItem.setQuantity(1);
+        cartItemRepository.save(cartItem);
+    }
+
+    @Transactional
+    public void deleteCartItem(UUID userId, UUID cartItemId) {
+        CartItem item = cartItemRepository.findById(cartItemId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart item not found"));
+        if (item.getCart() == null || !userId.equals(item.getCart().getUserId())) {
+            throw new EntityNotFoundException("Cart item not found");
+        }
+        cartItemRepository.delete(item);
     }
 
     private Map<UUID, GetModelsInfoInternalResponse.ModelDto> loadModels(List<CartItem> cartItems) {

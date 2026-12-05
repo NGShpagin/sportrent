@@ -17,19 +17,19 @@ public class CartController {
 
     private final CartService cartService;
 
-    @GetMapping("/cart")
+    @GetMapping("/v1/cart")
     public ResponseEntity<GetUserCartResponse> getUserCart(@RequestHeader("X-User-Id")UUID userId) {
         return ResponseEntity.ok(cartService.getUserCart(userId));
     }
 
-    @PostMapping("/cart-items")
+    @PostMapping("/v1/cart-items")
     public ResponseEntity<Void> addModelToCart(@RequestHeader("X-User-Id") UUID userId,
                                            @Valid @RequestBody AddItemToCartRequest request) {
         cartService.addModelToCart(userId, request.getModelId());
         return ResponseEntity.ok().build();
     }
 
-    @DeleteMapping("/cart-items/{id}")
+    @DeleteMapping("/v1/cart-items/{id}")
     public ResponseEntity<Void> deleteItemToCart(@RequestHeader("X-User-Id") UUID userId,
                                               @PathVariable UUID id) {
         cartService.deleteCartItem(userId, id);

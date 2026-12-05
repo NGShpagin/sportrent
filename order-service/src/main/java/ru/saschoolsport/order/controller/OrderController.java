@@ -18,7 +18,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping("/orders")
+    @PostMapping("/v1/orders")
     public ResponseEntity<GetOrdersResponse> getOrders(
             @RequestHeader(value = "X-User-Id") UUID userId,
             @RequestParam(value = "page", defaultValue = "1") int page,
@@ -28,7 +28,7 @@ public class OrderController {
         return ResponseEntity.ok(GetOrdersResponse.from(orderService.getOrders(page, size, sortBy, sortDir)));
     }
 
-    @GetMapping("/me/orders")
+    @GetMapping("/v1/me/orders")
     public ResponseEntity<GetOrdersResponse> getMyOrders(
             @RequestHeader(value = "X-User-Id") UUID userId,
             @RequestParam(value = "page", defaultValue = "1") int page,
@@ -39,7 +39,7 @@ public class OrderController {
                 orderService.getMyOrders(userId, page, size, sortBy, sortDir)));
     }
 
-    @GetMapping("/orders/{orderId}")
+    @GetMapping("/v1/orders/{orderId}")
     public ResponseEntity<GetOrderByIdResponse> getOrderById(@RequestHeader(value = "X-User-Id") UUID userId,
                                                              @PathVariable UUID orderId) {
         return ResponseEntity.ok(orderService.getOrderById(orderId));

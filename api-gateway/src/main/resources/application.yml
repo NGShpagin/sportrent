@@ -54,43 +54,43 @@ spring:
             - id: catalog-models
               uri: lb://catalog-service
               predicates:
-                - Path=/api/models
+                - Path=/api/v1/models
               filters:
                 - StripPrefix=1
 
             - id: catalog-categories
               uri: lb://catalog-service
               predicates:
-                - Path=/api/categories
+                - Path=/api/v1/categories
               filters:
                 - StripPrefix=1
 
             - id: order-service
               uri: lb://order-service
               predicates:
-                - Path=/api/orders
+                - Path=/api/v1/orders, /api/v1/orders/**
               filters:
                 - StripPrefix=1
 
-            # /api/v1 is not covered by /api/me/**, which belongs to user-service.
+            # /api/v1/me/orders is not covered by /api/me/**, which belongs to user-service.
             - id: my-orders
               uri: lb://order-service
               predicates:
                 - Path=/api/v1/me/orders
               filters:
-                - StripPrefix=2
+                - StripPrefix=1
 
             - id: cart
               uri: lb://cart-service
               predicates:
-                - Path=/api/cart
+                - Path=/api/v1/cart
               filters:
                 - StripPrefix=1
 
             - id: cart-items
               uri: lb://cart-service
               predicates:
-                - Path=/api/cart-items, /api/cart-items/**
+                - Path=/api/v1/cart-items, /api/v1/cart-items/**
               filters:
                 - StripPrefix=1
 
@@ -154,27 +154,31 @@ gateway:
         permission: roles:manage
 
       - methods: [GET, HEAD]
-        paths: ["/api/models"]
+        paths: ["/api/v1/models"]
         permission: catalog-service.models.read
 
       - methods: [GET, HEAD]
-        paths: ["/api/categories"]
+        paths: ["/api/v1/categories"]
         permission: catalog-service.categories.read
 
       - methods: [POST]
-        paths: ["/api/orders"]
+        paths: ["/api/v1/orders"]
         permission: order-service.orders.read
 
       - methods: [GET, HEAD]
-        paths: ["/api/cart"]
+        paths: ["/api/v1/orders/*"]
+        permission: order-service.orders.read
+
+      - methods: [GET, HEAD]
+        paths: ["/api/v1/cart"]
         permission: cart-service.cart.read
 
       - methods: [POST]
-        paths: ["/api/cart-items"]
+        paths: ["/api/v1/cart-items"]
         permission: cart-service.cart-items.create
 
       - methods: [DELETE]
-        paths: ["/api/cart-items/*"]
+        paths: ["/api/v1/cart-items/*"]
         permission: cart-service.cart-items.delete
 
 

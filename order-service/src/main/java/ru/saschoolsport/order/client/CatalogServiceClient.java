@@ -10,6 +10,6 @@ import ru.saschoolsport.order.dto.GetModelsInfoInternalResponse;
 @FeignClient(name = "catalog-service", configuration = InternalApiKeyFeignConfig.class)
 public interface CatalogServiceClient {
 
-    @PostMapping("/internal/models/info")
+    @PostMapping("/v1/internal/models/info")
     GetModelsInfoInternalResponse getModelsInfo(@RequestBody GetModelsInfoInternalRequest request);
 }

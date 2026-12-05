@@ -19,7 +19,7 @@ public class CategoryController {
 
     private final CategoryService categoryService;
 
-    @GetMapping("/categories")
+    @GetMapping("/v1/categories")
     public ResponseEntity<GetCategoriesResponse> getCategories(
             @RequestHeader(value = "X-User-Id") UUID userId,
             @RequestParam(value = "page", defaultValue = "1") int page,
@@ -30,7 +30,7 @@ public class CategoryController {
                 categoryService.getCategories(page, size, sortBy, sortDir)));
     }
 
-    @GetMapping("/internal/categories")
+    @GetMapping("/v1/internal/categories")
     public ResponseEntity<GetCategoriesResponse> getCategoriesInternal(
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "10") int size,

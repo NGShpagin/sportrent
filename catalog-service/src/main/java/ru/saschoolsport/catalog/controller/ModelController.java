@@ -18,7 +18,7 @@ public class ModelController {
 
     private final ModelService modelService;
 
-    @GetMapping("/models")
+    @GetMapping("/v1/models")
     public ResponseEntity<GetModelsResponse> getModels(
             @RequestHeader(value = "X-User-Id") UUID userId,
             @RequestParam(value = "page", defaultValue = "1") int page,
@@ -28,7 +28,7 @@ public class ModelController {
         return ResponseEntity.ok(GetModelsResponse.from(modelService.getModels(page, size, sortBy, sortDir)));
     }
 
-    @PostMapping("/internal/models/info")
+    @PostMapping("/v1/internal/models/info")
     public ResponseEntity<GetModelsInfoInternalResponse> getModelsInfoInternal(
             @Valid @RequestBody GetModelsInfoInternalRequest request) {
         return ResponseEntity.ok(modelService.getModelsInternal(request.getModelIds()));

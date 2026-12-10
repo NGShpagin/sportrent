@@ -13,7 +13,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.saschoolsport.user.dto.*;
+import ru.saschoolsport.user.entity.BalanceHistory;
+import ru.saschoolsport.user.entity.BalanceTransactionType;
 import ru.saschoolsport.user.entity.User;
+import ru.saschoolsport.user.repository.BalanceHistoryRepository;
 import ru.saschoolsport.user.repository.UserRepository;
 
 import java.time.Instant;
@@ -31,6 +34,7 @@ public class UserService {
     );
 
     private final UserRepository userRepository;
+    private final BalanceHistoryRepository balanceHistoryRepository;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -42,6 +46,31 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserDto getUserById(UUID id) {
         return UserDto.fromEntity(findActiveUserById(id));
+    }
+
+    @Transactional
+    public SpendPointsResponse spendPoints(UUID userId, SpendPointsRequest request) {
+        User user = userRepository.findActiveForUpdate(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        int balance = user.getCurrentBalancePoints() == null ? 0 : user.getCurrentBalancePoints();
+        int used = Math.min(balance, request.getMaxPoints());
+        if (used == 0) {
+            return new SpendPointsResponse(0, balance);
+        }
+        int after = balance - used;
+        user.setCurrentBalancePoints(after);
+        balanceHistoryRepository.save(history(user, request.getOrderId(), -used, BalanceTransactionType.DEBIT, after));
+        return new SpendPointsResponse(used, after);
+    }
+
+    @Transactional
+    public void restorePoints(UUID userId, RestorePointsRequest request) {
+        User user = userRepository.findActiveForUpdate(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        int balance = user.getCurrentBalancePoints() == null ? 0 : user.getCurrentBalancePoints();
+        int after = balance + request.getPoints();
+        user.setCurrentBalancePoints(after);
+        balanceHistoryRepository.save(history(user, request.getOrderId(), request.getPoints(), BalanceTransactionType.CREDIT, after));
     }
 
     @Transactional(readOnly = true)
@@ -138,6 +167,21 @@ public class UserService {
             throw new IllegalArgumentException("Invalid password");
         }
         return user;
+    }
+
+    private static BalanceHistory history(
+            User user,
+            UUID orderId,
+            int change,
+            BalanceTransactionType type,
+            int balanceAfter) {
+        BalanceHistory history = new BalanceHistory();
+        history.setUser(user);
+        history.setOrderId(orderId);
+        history.setChangeBalancePoints(change);
+        history.setType(type);
+        history.setBalanceAfter(balanceAfter);
+        return history;
     }
 
     public User findActiveUserById(UUID id) {

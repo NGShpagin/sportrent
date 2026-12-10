@@ -12,7 +12,7 @@ import java.util.UUID;
 @FeignClient(name = "user-service", fallbackFactory = UserServiceClientFallback.class)
 public interface UserServiceClient {
 
-    @GetMapping("/internal/users")
+    @GetMapping("/v1/internal/users")
     UserDto getUser(@RequestParam(value = "userId", required = false) UUID id,
                     @RequestParam(value = "email", required = false) String email);
 }

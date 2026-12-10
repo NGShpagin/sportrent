@@ -23,31 +23,39 @@ spring:
             - id: auth-service
               uri: lb://auth-service
               predicates:
-                - Path=/api/auth/**
+                - Path=/api/v1/auth/**
               filters:
-                - StripPrefix=2
+                - StripPrefix=1
 
             # No BFF yet: reads and writes go straight to the owning service.
             # Permissions are enforced by gateway.authorization.rules below.
-            # Must stay above user-service: /api/me/** would otherwise swallow it.
+            # Must stay above user-service: /api/v1/me/** would otherwise swallow it.
             - id: me-permissions
               uri: lb://authz-service
               predicates:
-                - Path=/api/me/permissions
+                - Path=/api/v1/me/permissions
+              filters:
+                - StripPrefix=1
+
+            # More specific than user-service /api/v1/me/**.
+            - id: my-orders
+              uri: lb://order-service
+              predicates:
+                - Path=/api/v1/me/orders
               filters:
                 - StripPrefix=1
 
             - id: user-service
               uri: lb://user-service
               predicates:
-                - Path=/api/users, /api/users/**, /api/me, /api/me/**
+                - Path=/api/v1/users, /api/v1/users/**, /api/v1/me, /api/v1/me/**
               filters:
                 - StripPrefix=1
 
             - id: authz-service
               uri: lb://authz-service
               predicates:
-                - Path=/api/roles, /api/roles/**, /api/permissions, /api/permissions/**
+                - Path=/api/v1/roles, /api/v1/roles/**, /api/v1/permissions, /api/v1/permissions/**
               filters:
                 - StripPrefix=1
 
@@ -72,14 +80,6 @@ spring:
               filters:
                 - StripPrefix=1
 
-            # /api/v1/me/orders is not covered by /api/me/**, which belongs to user-service.
-            - id: my-orders
-              uri: lb://order-service
-              predicates:
-                - Path=/api/v1/me/orders
-              filters:
-                - StripPrefix=1
-
             - id: cart
               uri: lb://cart-service
               predicates:
@@ -91,6 +91,13 @@ spring:
               uri: lb://cart-service
               predicates:
                 - Path=/api/v1/cart-items, /api/v1/cart-items/**
+              filters:
+                - StripPrefix=1
+
+            - id: promocodes
+              uri: lb://promocode-service
+              predicates:
+                - Path=/api/v1/promocodes, /api/v1/promocodes/*
               filters:
                 - StripPrefix=1
 
@@ -128,30 +135,30 @@ gateway:
     rules:
 
       - methods: [GET, HEAD]
-        paths: ["/api/me/**"]
-
-      - methods: [GET, HEAD]
         paths: ["/api/v1/me/orders"]
 
       - methods: [GET, HEAD]
-        paths: ["/api/users", "/api/users/**"]
-        permission: users:read
-      - methods: [POST]
-        paths: ["/api/users", "/api/users/**"]
-        permission: users:create
-      - methods: [PUT]
-        paths: ["/api/users/**"]
-        permission: users:update
-      - methods: [DELETE]
-        paths: ["/api/users/**"]
-        permission: users:delete
+        paths: ["/api/v1/me/**"]
 
       - methods: [GET, HEAD]
-        paths: ["/api/roles", "/api/roles/**", "/api/permissions", "/api/permissions/**"]
-        permission: roles:manage
+        paths: ["/api/v1/users", "/api/v1/users/**"]
+        permission: user-service.users.read
+      - methods: [POST]
+        paths: ["/api/v1/users", "/api/v1/users/**"]
+        permission: user-service.users.create
+      - methods: [PUT]
+        paths: ["/api/v1/users/**"]
+        permission: user-service.users.update
+      - methods: [DELETE]
+        paths: ["/api/v1/users/**"]
+        permission: user-service.users.delete
+
+      - methods: [GET, HEAD]
+        paths: ["/api/v1/roles", "/api/v1/roles/**", "/api/v1/permissions", "/api/v1/permissions/**"]
+        permission: authz-service.roles.manage
       - methods: [POST, PUT, DELETE]
-        paths: ["/api/roles", "/api/roles/**", "/api/permissions", "/api/permissions/**"]
-        permission: roles:manage
+        paths: ["/api/v1/roles", "/api/v1/roles/**", "/api/v1/permissions", "/api/v1/permissions/**"]
+        permission: authz-service.roles.manage
 
       - methods: [GET, HEAD]
         paths: ["/api/v1/models"]
@@ -160,6 +167,10 @@ gateway:
       - methods: [GET, HEAD]
         paths: ["/api/v1/categories"]
         permission: catalog-service.categories.read
+
+      - methods: [POST]
+        paths: ["/api/v1/orders"]
+        permission: order-service.orders.create
 
       - methods: [GET, HEAD]
         paths: ["/api/v1/orders", "/api/v1/orders/*"]
@@ -176,6 +187,10 @@ gateway:
       - methods: [DELETE]
         paths: ["/api/v1/cart-items/*"]
         permission: cart-service.cart-items.delete
+
+      - methods: [GET, HEAD]
+        paths: ["/api/v1/promocodes", "/api/v1/promocodes/*"]
+        permission: promocode-service.promocodes.read
 
 
 app:

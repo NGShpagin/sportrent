@@ -48,15 +48,15 @@ class UserControllerTest {
         // authz-service relies on this to tell "no such user" apart from "user-service is broken"
         when(userService.getInternalUser(ID, null)).thenThrow(new EntityNotFoundException("User not found"));
 
-        mvc.perform(get("/internal/users").param("userId", ID.toString()))
+        mvc.perform(get("/v1/internal/users").param("userId", ID.toString()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("User not found"));
     }
 
     @Test
     void internalLookupNeedsExactlyOneIdentifier() throws Exception {
-        mvc.perform(get("/internal/users")).andExpect(status().isBadRequest());
-        mvc.perform(get("/internal/users").param("userId", ID.toString()).param("email", "x@example.com"))
+        mvc.perform(get("/v1/internal/users")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/internal/users").param("userId", ID.toString()).param("email", "x@example.com"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(userService);
     }
@@ -65,14 +65,14 @@ class UserControllerTest {
     void getUnknownUserIs404() throws Exception {
         when(userService.getUserById(ID)).thenThrow(new EntityNotFoundException("User not found: " + ID));
 
-        mvc.perform(get("/users/" + ID)).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/users/" + ID)).andExpect(status().isNotFound());
     }
 
     @Test
     void registeringTakenEmailIs409NotA500() throws Exception {
         when(userService.createUser(any())).thenThrow(new EntityExistsException("Email already registered: newuser@example.com"));
 
-        mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
+        mvc.perform(post("/v1/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Email already registered: newuser@example.com"));
     }
@@ -84,20 +84,20 @@ class UserControllerTest {
         saved.setEmail("newuser@example.com");
         when(userService.createUser(any())).thenReturn(saved);
 
-        mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
+        mvc.perform(post("/v1/users/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ID.toString()));
     }
 
     @Test
     void registerRejectsWeakPasswordAndMismatchWithAReadableMessage() throws Exception {
-        mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/users/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"newuser@example.com\",\"password\":\"x\",\"confirmPassword\":\"x\","
                                 + "\"firstName\":\"Test\",\"lastName\":\"User\",\"sex\":\"female\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validation failed"));
 
-        mvc.perform(post("/users/register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/users/register").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"newuser@example.com\",\"password\":\"Passw0rd@1\",\"confirmPassword\":\"Other0@pw\","
                                 + "\"firstName\":\"Test\",\"lastName\":\"User\",\"sex\":\"male\"}"))
                 .andExpect(status().isBadRequest());
@@ -111,7 +111,7 @@ class UserControllerTest {
 
         for (String body : new String[]{
                 "{\"email\":\"alice@example.com\",\"password\":\"bad\"}", "{\"email\":\"nobody@example.com\",\"password\":\"x\"}"}) {
-            mvc.perform(post("/internal/auth/validate").contentType(MediaType.APPLICATION_JSON).content(body))
+            mvc.perform(post("/v1/internal/auth/validate").contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isUnauthorized())
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
         }

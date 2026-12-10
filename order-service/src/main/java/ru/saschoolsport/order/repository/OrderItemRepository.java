@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface OrderItemRepository extends JpaRepository<OrderItem, OrderItemId> {
 
     List<OrderItem> findAllByOrder_Id(UUID orderId);
+
+    void deleteAllByOrder_Id(UUID orderId);
 }

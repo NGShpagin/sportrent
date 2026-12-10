@@ -1,5 +1,8 @@
 package ru.saschoolsport.order.service;
 
+import feign.FeignException;
+import jakarta.persistence.EntityExistsException;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -8,14 +11,22 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.saschoolsport.order.dto.CatalogItemDto;
-import ru.saschoolsport.order.dto.GetOrderByIdResponse;
+import org.springframework.transaction.support.TransactionTemplate;
+import ru.saschoolsport.order.client.CartServiceClient;
+import ru.saschoolsport.order.client.CatalogServiceClient;
+import ru.saschoolsport.order.client.PromocodeServiceClient;
+import ru.saschoolsport.order.client.UserServiceClient;
+import ru.saschoolsport.order.dto.*;
 import ru.saschoolsport.order.entity.Order;
 import ru.saschoolsport.order.entity.OrderItem;
+import ru.saschoolsport.order.entity.OrderStatus;
 import ru.saschoolsport.order.repository.OrderRepository;
 import ru.saschoolsport.order.repository.OrderItemRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +43,11 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CartServiceClient cartServiceClient;
+    private final CatalogServiceClient catalogServiceClient;
+    private final PromocodeServiceClient promocodeServiceClient;
+    private final UserServiceClient userServiceClient;
+    private final TransactionTemplate transactionTemplate;
 
     @Transactional(readOnly = true)
     public Page<Order> getOrders(int page, int size, String sortBy, String sortDir) {
@@ -41,6 +57,300 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Page<Order> getMyOrders(UUID userId, int page, int size, String sortBy, String sortDir) {
         return orderRepository.findAllByUserId(userId, pageable(page, size, sortBy, sortDir));
+    }
+
+    public CreateOrderResponse createOrder(CreateOrderRequest request, UUID userId) {
+        PreparedOrder prepared = prepare(request, userId);
+        UUID orderId = UUID.randomUUID();
+        UsePromocodeResponse promo = null;
+        int usedPoints = 0;
+        boolean saved = false;
+        try {
+            if (prepared.promocodeCode != null) {
+                promo = call(() -> promocodeServiceClient.usePromocode(promocodeRequest(prepared, userId)));
+            }
+            BigDecimal discount = discountAmount(promo, prepared.fixedTotal);
+            int maxPoints = wholeRubles(prepared.fixedTotal.subtract(discount));
+            if (prepared.useBonus && maxPoints > 0) {
+                SpendPointsResponse spent = call(() -> userServiceClient.spendPoints(
+                        userId, new SpendPointsRequest(maxPoints, orderId)));
+                usedPoints = spent == null || spent.getUsedPoints() == null ? 0 : spent.getUsedPoints();
+            }
+            Order order = newOrder(orderId, userId, request, prepared, promo, discount, usedPoints);
+            List<OrderItem> items = orderItems(order, prepared.lines);
+            transactionTemplate.executeWithoutResult(status -> {
+                orderRepository.save(order);
+                orderItemRepository.saveAll(items);
+            });
+            saved = true;
+            call(() -> {
+                cartServiceClient.clearCart(userId);
+                return null;
+            });
+            return toResponse(order);
+        } catch (RuntimeException ex) {
+            if (saved) {
+                deleteSavedOrder(orderId);
+            }
+            compensate(userId, orderId, promo, usedPoints);
+            throw translate(ex);
+        }
+    }
+
+    private PreparedOrder prepare(CreateOrderRequest request, UUID userId) {
+        InternalGetUserCartResponse cart = call(() -> cartServiceClient.internalGetUserCart(userId));
+        if (cart == null) {
+            throw new EntityNotFoundException("Cart not found");
+        }
+        if (request.getCartId() != null && !request.getCartId().equals(cart.getCartId())) {
+            throw new IllegalArgumentException("Cart does not match the current user");
+        }
+        if (cart.getItems() == null || cart.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Cart is empty");
+        }
+        if (cart.getRentStartDate() == null) {
+            throw new IllegalArgumentException("Rental start date is not set");
+        }
+        if (cart.getRentDurationHours() == null || cart.getRentDurationHours() <= 0) {
+            throw new IllegalArgumentException("Rental duration is not set");
+        }
+        if (cart.getPickupPointId() == null) {
+            throw new IllegalArgumentException("Pickup point is not selected");
+        }
+
+        Map<UUID, Integer> quantityByModel = new LinkedHashMap<>();
+        for (InternalGetUserCartResponse.Item item : cart.getItems()) {
+            if (item.getModelId() == null || item.getQuantity() == null || item.getQuantity() < 1) {
+                throw new IllegalArgumentException("Cart item is invalid");
+            }
+            quantityByModel.merge(item.getModelId(), item.getQuantity(), Integer::sum);
+        }
+
+        GetModelsInfoInternalResponse catalog = call(() -> catalogServiceClient.getModelsInfo(
+                new GetModelsInfoInternalRequest(new ArrayList<>(quantityByModel.keySet()))));
+        if (catalog == null || catalog.getModelsNotFound() != null && !catalog.getModelsNotFound().isEmpty()) {
+            throw new EntityNotFoundException("Model not found");
+        }
+        Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = new LinkedHashMap<>();
+        if (catalog.getModels() != null) {
+            for (GetModelsInfoInternalResponse.ModelDto model : catalog.getModels()) {
+                if (model.getId() != null) {
+                    models.put(model.getId(), model);
+                }
+            }
+        }
+
+        List<PricedLine> lines = new ArrayList<>();
+        BigDecimal fixedTotal = BigDecimal.ZERO;
+        BigDecimal hours = BigDecimal.valueOf(cart.getRentDurationHours());
+        for (Map.Entry<UUID, Integer> entry : quantityByModel.entrySet()) {
+            GetModelsInfoInternalResponse.ModelDto model = models.get(entry.getKey());
+            if (model == null) {
+                throw new EntityNotFoundException("Model not found");
+            }
+            if (model.getPricePerHour() == null) {
+                throw new IllegalArgumentException("Model price is not set");
+            }
+            BigDecimal lineAmount = model.getPricePerHour()
+                    .multiply(BigDecimal.valueOf(entry.getValue()))
+                    .multiply(hours)
+                    .setScale(2, RoundingMode.HALF_UP);
+            lines.add(new PricedLine(entry.getKey(), entry.getValue(), lineAmount, model));
+            fixedTotal = fixedTotal.add(lineAmount);
+        }
+
+        String code = request.getPromocode() == null ? null : request.getPromocode().trim();
+        if (code != null && code.isEmpty()) {
+            code = null;
+        }
+        return new PreparedOrder(
+                cart,
+                lines,
+                fixedTotal.setScale(2, RoundingMode.HALF_UP),
+                code,
+                Boolean.TRUE.equals(request.getUseBonus()));
+    }
+
+    private UsePromocodeRequest promocodeRequest(PreparedOrder prepared, UUID userId) {
+        List<UsePromocodeRequest.Line> lines = prepared.lines.stream()
+                .map(line -> new UsePromocodeRequest.Line(
+                        line.modelId(),
+                        line.modelId(),
+                        line.model().getCategoryId(),
+                        line.lineAmount()))
+                .toList();
+        return new UsePromocodeRequest(prepared.promocodeCode, userId, lines);
+    }
+
+    private static BigDecimal discountAmount(UsePromocodeResponse promo, BigDecimal fixedTotal) {
+        if (promo == null || promo.getDiscountAmount() == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal discount = promo.getDiscountAmount().setScale(2, RoundingMode.HALF_UP);
+        if (discount.signum() < 0 || discount.compareTo(fixedTotal) > 0) {
+            throw new IllegalArgumentException("Promocode discount is invalid");
+        }
+        return discount;
+    }
+
+    private static int wholeRubles(BigDecimal amount) {
+        if (amount.signum() <= 0) {
+            return 0;
+        }
+        return amount.setScale(0, RoundingMode.DOWN).intValueExact();
+    }
+
+    private Order newOrder(
+            UUID orderId,
+            UUID userId,
+            CreateOrderRequest request,
+            PreparedOrder prepared,
+            UsePromocodeResponse promo,
+            BigDecimal discount,
+            int usedPoints) {
+        if (usedPoints < 0) {
+            throw new IllegalArgumentException("Used points are invalid");
+        }
+        BigDecimal amountToPay = prepared.fixedTotal
+                .subtract(discount)
+                .subtract(BigDecimal.valueOf(usedPoints))
+                .setScale(2, RoundingMode.HALF_UP);
+        if (amountToPay.signum() < 0) {
+            throw new IllegalArgumentException("Amount to pay is negative");
+        }
+        Order order = new Order();
+        order.setId(orderId);
+        order.setOrderNumber("P-" + orderId.toString().replace("-", "").substring(0, 8));
+        order.setUserId(userId);
+        order.setCustomerName(request.getCustomer().getName().trim());
+        order.setCustomerPhone(request.getCustomer().getPhone().trim());
+        order.setPickupPointId(prepared.cart().getPickupPointId());
+        order.setPromocodeId(promo == null ? null : promo.getPromocodeId());
+        order.setPlannedRentStartDate(prepared.cart().getRentStartDate());
+        order.setPlannedRentalDurationHours(prepared.cart().getRentDurationHours());
+        order.setOrderStatus(OrderStatus.RESERVED);
+        order.setFixedTotalPrice(prepared.fixedTotal);
+        order.setDiscountAmount(discount);
+        order.setUsedPoints(usedPoints);
+        order.setAmountToPay(amountToPay);
+        return order;
+    }
+
+    private static List<OrderItem> orderItems(Order order, List<PricedLine> lines) {
+        List<OrderItem> items = new ArrayList<>();
+        for (PricedLine line : lines) {
+            OrderItem item = new OrderItem();
+            item.setOrder(order);
+            item.setCatalogModelId(line.modelId());
+            item.setPlannedQuantity(line.quantity());
+            Map<String, Object> include = new LinkedHashMap<>();
+            include.put("item_name", line.model().getItemName());
+            include.put("price_per_hour", line.model().getPricePerHour());
+            item.setItemInclude(include);
+            items.add(item);
+        }
+        return items;
+    }
+
+    private static CreateOrderResponse toResponse(Order order) {
+        return new CreateOrderResponse(
+                order.getId(),
+                order.getOrderNumber(),
+                order.getOrderStatus(),
+                order.getFixedTotalPrice(),
+                order.getDiscountAmount(),
+                order.getUsedPoints(),
+                order.getAmountToPay(),
+                order.getPromocodeId());
+    }
+
+    private void deleteSavedOrder(UUID orderId) {
+        try {
+            transactionTemplate.executeWithoutResult(status -> {
+                orderItemRepository.deleteAllByOrder_Id(orderId);
+                orderRepository.deleteById(orderId);
+            });
+        } catch (RuntimeException ex) {
+            log.error("Failed to remove order {} after the cart could not be cleared", orderId, ex);
+        }
+    }
+
+    private void compensate(UUID userId, UUID orderId, UsePromocodeResponse promo, int usedPoints) {
+        if (promo != null && promo.getPromocodeId() != null) {
+            try {
+                promocodeServiceClient.releasePromocode(new ReleasePromocodeRequest(promo.getPromocodeId(), userId));
+            } catch (RuntimeException ex) {
+                log.error("Failed to release promocode {} for user {}", promo.getPromocodeId(), userId, ex);
+            }
+        }
+        if (usedPoints > 0) {
+            try {
+                userServiceClient.restorePoints(userId, new RestorePointsRequest(usedPoints, orderId));
+            } catch (RuntimeException ex) {
+                log.error("Failed to restore {} points for user {}", usedPoints, userId, ex);
+            }
+        }
+    }
+
+    private static RuntimeException translate(RuntimeException ex) {
+        if (ex instanceof FeignException feign) {
+            return translateFeign(feign);
+        }
+        return ex;
+    }
+
+    private static RuntimeException translateFeign(FeignException ex) {
+        String message = downstreamMessage(ex);
+        if (ex.status() == 404) {
+            return new EntityNotFoundException(message);
+        }
+        if (ex.status() == 409) {
+            return new EntityExistsException(message);
+        }
+        if (ex.status() >= 400 && ex.status() < 500) {
+            return new IllegalArgumentException(message);
+        }
+        return ex;
+    }
+
+    private static String downstreamMessage(FeignException ex) {
+        String body = ex.contentUTF8();
+        if (body == null || body.isBlank()) {
+            return "Downstream service rejected the request";
+        }
+        int key = body.indexOf("\"message\"");
+        if (key >= 0) {
+            int colon = body.indexOf(':', key);
+            int start = colon < 0 ? -1 : body.indexOf('"', colon + 1);
+            int end = start < 0 ? -1 : body.indexOf('"', start + 1);
+            if (start >= 0 && end > start) {
+                return body.substring(start + 1, end);
+            }
+        }
+        return body;
+    }
+
+    private static <T> T call(java.util.function.Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (FeignException ex) {
+            throw translateFeign(ex);
+        }
+    }
+
+    private record PreparedOrder(
+            InternalGetUserCartResponse cart,
+            List<PricedLine> lines,
+            BigDecimal fixedTotal,
+            String promocodeCode,
+            boolean useBonus) {
+    }
+
+    private record PricedLine(
+            UUID modelId,
+            int quantity,
+            BigDecimal lineAmount,
+            GetModelsInfoInternalResponse.ModelDto model) {
     }
 
     @Transactional(readOnly = true)

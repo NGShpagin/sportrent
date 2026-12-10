@@ -2,8 +2,12 @@ package ru.saschoolsport.order.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import ru.saschoolsport.order.dto.CreateOrderRequest;
+import ru.saschoolsport.order.dto.CreateOrderResponse;
 import ru.saschoolsport.order.dto.GetOrderByIdResponse;
 import ru.saschoolsport.order.dto.GetOrdersResponse;
 import ru.saschoolsport.order.service.OrderService;
@@ -26,6 +30,12 @@ public class OrderController {
             @RequestParam(value = "sort_by", defaultValue = "updatedAt") String sortBy,
             @RequestParam(value = "sort_dir", defaultValue = "desc") String sortDir) {
         return ResponseEntity.ok(GetOrdersResponse.from(orderService.getOrders(page, size, sortBy, sortDir)));
+    }
+
+    @PostMapping("/v1/orders")
+    public ResponseEntity<CreateOrderResponse> createOrder(@RequestHeader(value = "X-User-Id") UUID userId,
+                                                           @Valid @RequestBody CreateOrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request, userId));
     }
 
     @GetMapping("/v1/me/orders")

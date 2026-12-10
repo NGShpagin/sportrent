@@ -69,22 +69,24 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void userEndpointsMapToUserPermissions() {
-        assertRule(HttpMethod.GET, "/api/users", Kind.REQUIRE, "users:read");
-        assertRule(HttpMethod.GET, "/api/users/123", Kind.REQUIRE, "users:read");
-        assertRule(HttpMethod.POST, "/api/users", Kind.REQUIRE, "users:create");
-        assertRule(HttpMethod.PUT, "/api/users/123", Kind.REQUIRE, "users:update");
-        assertRule(HttpMethod.DELETE, "/api/users/123", Kind.REQUIRE, "users:delete");
+        assertRule(HttpMethod.GET, "/api/v1/users", Kind.REQUIRE, "user-service.users.read");
+        assertRule(HttpMethod.GET, "/api/v1/users/123", Kind.REQUIRE, "user-service.users.read");
+        assertRule(HttpMethod.POST, "/api/v1/users", Kind.REQUIRE, "user-service.users.create");
+        assertRule(HttpMethod.PUT, "/api/v1/users/123", Kind.REQUIRE, "user-service.users.update");
+        assertRule(HttpMethod.DELETE, "/api/v1/users/123", Kind.REQUIRE, "user-service.users.delete");
+        assertRule(HttpMethod.GET, "/api/users", Kind.DENY, null);
     }
 
     @Test
     void roleAndPermissionManagementRequiresRolesManage_includingNewEndpoints() {
-        assertRule(HttpMethod.GET, "/api/roles", Kind.REQUIRE, "roles:manage");
-        assertRule(HttpMethod.POST, "/api/roles", Kind.REQUIRE, "roles:manage");
-        assertRule(HttpMethod.POST, "/api/roles/5/permissions", Kind.REQUIRE, "roles:manage");   // grant permissions
-        assertRule(HttpMethod.PUT, "/api/roles/7/users/abc", Kind.REQUIRE, "roles:manage");      // assign role
-        assertRule(HttpMethod.DELETE, "/api/roles/7/users/abc", Kind.REQUIRE, "roles:manage");   // revoke role
-        assertRule(HttpMethod.GET, "/api/permissions", Kind.REQUIRE, "roles:manage");
-        assertRule(HttpMethod.POST, "/api/permissions", Kind.REQUIRE, "roles:manage");           // create permission
+        assertRule(HttpMethod.GET, "/api/v1/roles", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.POST, "/api/v1/roles", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.POST, "/api/v1/roles/5/permissions", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.PUT, "/api/v1/roles/7/users/abc", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.DELETE, "/api/v1/roles/7/users/abc", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.GET, "/api/v1/permissions", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.POST, "/api/v1/permissions", Kind.REQUIRE, "authz-service.roles.manage");
+        assertRule(HttpMethod.GET, "/api/roles", Kind.DENY, null);
     }
 
     @Test
@@ -107,8 +109,9 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void currentUserEndpointsOnlyNeedAuthentication() {
-        assertRule(HttpMethod.GET, "/api/me/profile", Kind.SKIP, null);
-        assertRule(HttpMethod.GET, "/api/me/permissions", Kind.SKIP, null);
+        assertRule(HttpMethod.GET, "/api/v1/me/profile", Kind.SKIP, null);
+        assertRule(HttpMethod.GET, "/api/v1/me/permissions", Kind.SKIP, null);
+        assertRule(HttpMethod.GET, "/api/me/profile", Kind.DENY, null);
         assertRule(HttpMethod.GET, "/api/v1/me/orders", Kind.SKIP, null);
         assertRule(HttpMethod.HEAD, "/api/v1/me/orders", Kind.SKIP, null);
         assertRule(HttpMethod.POST, "/api/v1/me/orders", Kind.DENY, null);
@@ -130,17 +133,26 @@ class PermissionAuthorizationFilterTest {
     void allOrdersListRequiresOrdersRead() {
         assertRule(HttpMethod.GET, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.read");
         assertRule(HttpMethod.HEAD, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.read");
-        assertRule(HttpMethod.POST, "/api/v1/orders", Kind.DENY, null);
+        assertRule(HttpMethod.POST, "/api/v1/orders", Kind.REQUIRE, "order-service.orders.create");
         assertRule(HttpMethod.GET, "/api/v1/orders/1", Kind.REQUIRE, "order-service.orders.read");
         assertRule(HttpMethod.POST, "/api/orders", Kind.DENY, null);
     }
 
     @Test
+    void promocodesRequirePromocodesRead() {
+        assertRule(HttpMethod.GET, "/api/v1/promocodes", Kind.REQUIRE, "promocode-service.promocodes.read");
+        assertRule(HttpMethod.HEAD, "/api/v1/promocodes", Kind.REQUIRE, "promocode-service.promocodes.read");
+        assertRule(HttpMethod.GET, "/api/v1/promocodes/1", Kind.REQUIRE, "promocode-service.promocodes.read");
+        assertRule(HttpMethod.POST, "/api/v1/promocodes", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/promocodes", Kind.DENY, null);
+    }
+
+    @Test
     void everythingNotExplicitlyAllowedIsDenied() {
         assertRule(HttpMethod.GET, "/api/unknown", Kind.DENY, null);
-        assertRule(HttpMethod.PATCH, "/api/users/1", Kind.DENY, null);
-        assertRule(HttpMethod.POST, "/api/me/profile", Kind.DENY, null);
-        assertRule(HttpMethod.DELETE, "/api/permissions/1", Kind.REQUIRE, "roles:manage"); // covered by wildcard rule
+        assertRule(HttpMethod.PATCH, "/api/v1/users/1", Kind.DENY, null);
+        assertRule(HttpMethod.POST, "/api/v1/me/profile", Kind.DENY, null);
+        assertRule(HttpMethod.DELETE, "/api/v1/permissions/1", Kind.REQUIRE, "authz-service.roles.manage");
     }
 
     // ---- filter behaviour ----
@@ -155,9 +167,9 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void grantedPermissionPassesThrough() {
-        when(permissionsClient.getPermissions("u1")).thenReturn(Mono.just(Set.of("users:read")));
+        when(permissionsClient.getPermissions("u1")).thenReturn(Mono.just(Set.of("user-service.users.read")));
         when(chain.filter(any())).thenReturn(Mono.empty());
-        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/users", "u1");
+        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/v1/users", "u1");
 
         filter.filter(exchange, chain).block();
 
@@ -167,8 +179,8 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void missingPermissionIs403() {
-        when(permissionsClient.getPermissions("u1")).thenReturn(Mono.just(Set.of("users:read")));
-        ServerWebExchange exchange = exchange(HttpMethod.DELETE, "/api/users/9", "u1");
+        when(permissionsClient.getPermissions("u1")).thenReturn(Mono.just(Set.of("user-service.users.read")));
+        ServerWebExchange exchange = exchange(HttpMethod.DELETE, "/api/v1/users/9", "u1");
 
         filter.filter(exchange, chain).block();
 
@@ -178,7 +190,7 @@ class PermissionAuthorizationFilterTest {
 
     @Test
     void missingUserIdHeaderIs401() {
-        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/users", null);
+        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/v1/users", null);
 
         filter.filter(exchange, chain).block();
 
@@ -191,7 +203,7 @@ class PermissionAuthorizationFilterTest {
     void authzServiceDownIs503NotAnImplicitAllow() {
         when(permissionsClient.getPermissions("u1"))
                 .thenReturn(Mono.error(new AuthorizationServiceUnavailableException(new RuntimeException("boom"))));
-        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/users", "u1");
+        ServerWebExchange exchange = exchange(HttpMethod.GET, "/api/v1/users", "u1");
 
         filter.filter(exchange, chain).block();
 
@@ -213,7 +225,7 @@ class PermissionAuthorizationFilterTest {
     void publicAndNonApiPathsSkipTheCheck() {
         when(chain.filter(any())).thenReturn(Mono.empty());
 
-        filter.filter(exchange(HttpMethod.POST, "/api/auth/login", null), chain).block();
+        filter.filter(exchange(HttpMethod.POST, "/api/v1/auth/login", null), chain).block();
         filter.filter(exchange(HttpMethod.GET, "/something-else", null), chain).block();
 
         verifyNoInteractions(permissionsClient);

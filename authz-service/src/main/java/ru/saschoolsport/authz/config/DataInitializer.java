@@ -35,23 +35,32 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         // 1. Seed base permissions (idempotent)
-        UserPermission userRead      = permissionService.findOrCreate("users",   "read",    "View users");
-        UserPermission userCreate    = permissionService.findOrCreate("users",   "create",  "Create users");
-        UserPermission userUpdate    = permissionService.findOrCreate("users",   "update",  "Update users");
-        UserPermission userDelete    = permissionService.findOrCreate("users",   "delete",  "Delete users");
-        UserPermission rolesManage   = permissionService.findOrCreate("roles",   "manage",  "Manage roles");
+        UserPermission userRead = permissionService.findOrCreate(
+                "user-service.users.read", "user-service.users", "read", "View users");
+        UserPermission userCreate = permissionService.findOrCreate(
+                "user-service.users.create", "user-service.users", "create", "Create users");
+        UserPermission userUpdate = permissionService.findOrCreate(
+                "user-service.users.update", "user-service.users", "update", "Update users");
+        UserPermission userDelete = permissionService.findOrCreate(
+                "user-service.users.delete", "user-service.users", "delete", "Delete users");
+        UserPermission rolesManage = permissionService.findOrCreate(
+                "authz-service.roles.manage", "authz-service.roles", "manage", "Manage roles");
         UserPermission modelsRead    = permissionService.findOrCreate(
                 "catalog-service.models.read", "catalog-service.models", "read", "View catalog models");
         UserPermission categoriesRead = permissionService.findOrCreate(
                 "catalog-service.categories.read", "catalog-service.categories", "read", "View catalog categories");
         UserPermission ordersRead = permissionService.findOrCreate(
                 "order-service.orders.read", "order-service.orders", "read", "View all orders");
+        UserPermission ordersCreate = permissionService.findOrCreate(
+                "order-service.orders.create", "order-service.orders", "create", "Create an order");
         UserPermission cartRead = permissionService.findOrCreate(
                 "cart-service.cart.read", "cart-service.cart", "read", "View own cart");
         UserPermission cartItemCreate = permissionService.findOrCreate(
                 "cart-service.cart-items.create", "cart-service.cart-items", "create", "Add a model to the cart");
         UserPermission cartItemDelete = permissionService.findOrCreate(
                 "cart-service.cart-items.delete", "cart-service.cart-items", "delete", "Remove an item from the cart");
+        UserPermission promocodesRead = permissionService.findOrCreate(
+                "promocode-service.promocodes.read", "promocode-service.promocodes", "read", "View promocodes");
 
         // 2. Seed ADMIN role (idempotent)
         Role adminRole = roleService.findOrCreate("ROLE_ADMIN", "Administrator", "Full system access");
@@ -68,9 +77,11 @@ public class DataInitializer implements CommandLineRunner {
                 modelsRead.getId(),
                 categoriesRead.getId(),
                 ordersRead.getId(),
+                ordersCreate.getId(),
                 cartRead.getId(),
                 cartItemCreate.getId(),
-                cartItemDelete.getId()
+                cartItemDelete.getId(),
+                promocodesRead.getId()
         ));
 
         roleService.addRolePermissions(workerRole.getId(), Set.of(
@@ -78,6 +89,7 @@ public class DataInitializer implements CommandLineRunner {
                 modelsRead.getId(),
                 categoriesRead.getId(),
                 ordersRead.getId(),
+                ordersCreate.getId(),
                 cartRead.getId(),
                 cartItemCreate.getId(),
                 cartItemDelete.getId()
@@ -87,6 +99,7 @@ public class DataInitializer implements CommandLineRunner {
                 userRead.getId(),
                 modelsRead.getId(),
                 categoriesRead.getId(),
+                ordersCreate.getId(),
                 cartRead.getId(),
                 cartItemCreate.getId(),
                 cartItemDelete.getId()

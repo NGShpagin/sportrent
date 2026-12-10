@@ -60,7 +60,7 @@ class AuthorizationControllerTest {
         created.setId(42L);
         when(permissionService.createPermission("courses", "archive", "Archive courses")).thenReturn(created);
 
-        mvc.perform(post("/permissions").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/permissions").contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"resource":"courses","action":"archive","description":"Archive courses"}"""))
                 .andExpect(status().isCreated())
@@ -73,7 +73,7 @@ class AuthorizationControllerTest {
         when(permissionService.createPermission(any(), any(), any()))
                 .thenThrow(new EntityExistsException("Permission already exists: courses:read"));
 
-        mvc.perform(post("/permissions").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/permissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"resource\":\"courses\",\"action\":\"read\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Permission already exists: courses:read"));
@@ -87,7 +87,7 @@ class AuthorizationControllerTest {
                 "{\"resource\":\"Courses\",\"action\":\"read\"}",       // uppercase
                 "{\"resource\":\"courses:x\",\"action\":\"read\"}",     // ':' would break "resource:action"
                 "{\"resource\":\"courses\",\"action\":\"" + "a".repeat(21) + "\"}")) { // too long for column
-            mvc.perform(post("/permissions").contentType(MediaType.APPLICATION_JSON).content(body))
+            mvc.perform(post("/v1/permissions").contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest());
         }
         verifyNoInteractions(permissionService);
@@ -95,7 +95,7 @@ class AuthorizationControllerTest {
 
     @Test
     void malformedJsonIs400NotAnInternalError() throws Exception {
-        mvc.perform(post("/permissions").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+        mvc.perform(post("/v1/permissions").contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -105,7 +105,7 @@ class AuthorizationControllerTest {
     void addRolePermissions_reportsGrantedAndUnknownIds() throws Exception {
         when(roleService.addRolePermissions(eq(5L), eq(Set.of(1L, 2L, 99L)))).thenReturn(List.of(99L));
 
-        mvc.perform(post("/roles/5/permissions").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/roles/5/permissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissions\":[1,2,99]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.successPermissions[0]").value(1))
@@ -118,7 +118,7 @@ class AuthorizationControllerTest {
     void addRolePermissions_unknownRoleIs404() throws Exception {
         when(roleService.addRolePermissions(eq(404L), any())).thenThrow(new EntityNotFoundException("Role not found: 404"));
 
-        mvc.perform(post("/roles/404/permissions").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/roles/404/permissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"permissions\":[1]}"))
                 .andExpect(status().isNotFound());
     }
@@ -126,7 +126,7 @@ class AuthorizationControllerTest {
     @Test
     void addRolePermissions_emptyOrNullListIs400() throws Exception {
         for (String body : List.of("{\"permissions\":[]}", "{}", "{\"permissions\":[1,null]}")) {
-            mvc.perform(post("/roles/5/permissions").contentType(MediaType.APPLICATION_JSON).content(body))
+            mvc.perform(post("/v1/roles/5/permissions").contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest());
         }
         verifyNoInteractions(roleService);
@@ -136,7 +136,7 @@ class AuthorizationControllerTest {
 
     @Test
     void assignRole_returns204() throws Exception {
-        mvc.perform(put("/roles/7/users/" + USER_ID)).andExpect(status().isNoContent());
+        mvc.perform(put("/v1/roles/7/users/" + USER_ID)).andExpect(status().isNoContent());
         verify(userRoleService).assignRole(USER_ID, 7L);
     }
 
@@ -145,7 +145,7 @@ class AuthorizationControllerTest {
         org.mockito.Mockito.doThrow(new EntityNotFoundException("User not found: " + USER_ID))
                 .when(userRoleService).assignRole(USER_ID, 7L);
 
-        mvc.perform(put("/roles/7/users/" + USER_ID)).andExpect(status().isNotFound());
+        mvc.perform(put("/v1/roles/7/users/" + USER_ID)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -153,23 +153,23 @@ class AuthorizationControllerTest {
         org.mockito.Mockito.doThrow(new ServiceUnavailableException("user-service is unavailable", null))
                 .when(userRoleService).assignRole(USER_ID, 7L);
 
-        mvc.perform(put("/roles/7/users/" + USER_ID)).andExpect(status().isServiceUnavailable());
+        mvc.perform(put("/v1/roles/7/users/" + USER_ID)).andExpect(status().isServiceUnavailable());
     }
 
     @Test
     void assignRole_badUuidIs400() throws Exception {
-        mvc.perform(put("/roles/7/users/not-a-uuid")).andExpect(status().isBadRequest());
+        mvc.perform(put("/v1/roles/7/users/not-a-uuid")).andExpect(status().isBadRequest());
         verify(userRoleService, never()).assignRole(any(), any());
     }
 
     @Test
     void revokeRole_returns204() throws Exception {
-        mvc.perform(delete("/roles/7/users/" + USER_ID)).andExpect(status().isNoContent());
+        mvc.perform(delete("/v1/roles/7/users/" + USER_ID)).andExpect(status().isNoContent());
         verify(userRoleService).revokeRole(USER_ID, 7L);
     }
 
     @Test
     void unknownPathIs404NotAnInternalError() throws Exception {
-        mvc.perform(post("/roles/7/nothing")).andExpect(status().isNotFound());
+        mvc.perform(post("/v1/roles/7/nothing")).andExpect(status().isNotFound());
     }
 }

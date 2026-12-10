@@ -28,7 +28,7 @@ public class AuthController {
     private final SessionService sessionService;
     private final ServiceProperties serviceProperties;
 
-    @PostMapping("/login")
+    @PostMapping("/v1/auth/login")
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest loginRequest,
                                       HttpServletResponse response) {
         log.info("Login attempt for user: {}", loginRequest.getEmail());
@@ -43,7 +43,7 @@ public class AuthController {
                 .build();
     }
 
-    @PostMapping("/internal/validate")
+    @PostMapping("/v1/internal/validate")
     public ResponseEntity<Void> validateToken(@RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader) {
         String token = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
 
@@ -59,7 +59,7 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/refresh")
+    @PostMapping("/v1/auth/refresh")
     public ResponseEntity<Void> refresh(
             @CookieValue(name = "refresh_token", required = false) String refreshToken,
             HttpServletResponse response) {
@@ -77,7 +77,7 @@ public class AuthController {
                 .build();
     }
 
-    @PostMapping("/logout")
+    @PostMapping("/v1/auth/logout")
     public ResponseEntity<Void> logout(
             @CookieValue(name = "refresh_token", required = false) String refreshToken,
             HttpServletResponse response) {

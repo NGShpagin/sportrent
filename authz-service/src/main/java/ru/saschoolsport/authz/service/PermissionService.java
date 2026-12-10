@@ -67,7 +67,7 @@ public class PermissionService {
 
     /**
      * Same as {@link #findOrCreate(String, String, String)}, but stores {@code name} as given.
-     * The usual name is {@code resource + ":" + action}; catalog permissions use a dotted name.
+     * Seeded permissions use {@code service.resource.action}.
      */
     @Transactional
     public UserPermission findOrCreate(String name, String resource, String action, String description) {

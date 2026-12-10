@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.saschoolsport.cart.dto.AddItemToCartRequest;
 import ru.saschoolsport.cart.dto.GetUserCartResponse;
+import ru.saschoolsport.cart.dto.InternalGetUserCartResponse;
 import ru.saschoolsport.cart.service.CartService;
 
 import java.util.UUID;
@@ -20,6 +21,17 @@ public class CartController {
     @GetMapping("/v1/cart")
     public ResponseEntity<GetUserCartResponse> getUserCart(@RequestHeader("X-User-Id")UUID userId) {
         return ResponseEntity.ok(cartService.getUserCart(userId));
+    }
+
+    @GetMapping("/v1/internal/cart")
+    public ResponseEntity<InternalGetUserCartResponse> internalGetUserCart(@RequestHeader("X-User-Id")UUID userId) {
+        return ResponseEntity.ok(cartService.internalGetUserCart(userId));
+    }
+
+    @DeleteMapping("/v1/internal/cart")
+    public ResponseEntity<Void> clearUserCart(@RequestHeader("X-User-Id") UUID userId) {
+        cartService.clearUserCart(userId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/v1/cart-items")

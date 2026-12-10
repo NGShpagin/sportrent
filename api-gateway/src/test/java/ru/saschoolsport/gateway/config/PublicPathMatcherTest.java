@@ -14,14 +14,14 @@ class PublicPathMatcherTest {
 
     @Test
     void exactPathsArePublic() {
-        assertThat(isPublic("/api/auth/login")).isTrue();
-        assertThat(isPublic("/api/users/register")).isTrue();
+        assertThat(isPublic("/api/v1/auth/login")).isTrue();
+        assertThat(isPublic("/api/v1/users/register")).isTrue();
         assertThat(isPublic("/actuator/health")).isTrue();
     }
 
     @Test
     void exactPathsDoNotMatchSubpaths() {
-        assertThat(isPublic("/api/auth/login/extra")).isFalse();
+        assertThat(isPublic("/api/v1/auth/login/extra")).isFalse();
         assertThat(isPublic("/actuator/health/liveness")).isFalse();
     }
 
@@ -43,6 +43,7 @@ class PublicPathMatcherTest {
 
     @Test
     void apiRoutesAreNotPublic() {
-        assertThat(isPublic("/api/users")).isFalse();
+        assertThat(isPublic("/api/v1/users")).isFalse();
+        assertThat(isPublic("/api/auth/login")).isFalse();
     }
 }

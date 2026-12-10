@@ -21,7 +21,7 @@ public class UserController {
 
     private final UserService userService;
 
-    @PostMapping("/internal/auth/validate")
+    @PostMapping("/v1/internal/auth/validate")
     public ResponseEntity<UserDto> validateCredentials(@Valid @RequestBody ValidateRequest request) {
         log.info("Validating credentials for user: {}", request.getEmail());
         try {
@@ -33,7 +33,7 @@ public class UserController {
         }
     }
 
-    @GetMapping("/internal/users")
+    @GetMapping("/v1/internal/users")
     public ResponseEntity<UserDto> getInternalUser(
             @RequestParam(value = "userId", required = false) UUID userId,
             @RequestParam(value = "email", required = false) String email) {
@@ -45,7 +45,22 @@ public class UserController {
         return ResponseEntity.ok(userService.getInternalUser(userId, email));
     }
 
-    @GetMapping("/internal/users/contact-info")
+    @PostMapping("/v1/internal/users/{userId}/points/spend")
+    public ResponseEntity<SpendPointsResponse> spendPoints(
+            @PathVariable UUID userId,
+            @Valid @RequestBody SpendPointsRequest request) {
+        return ResponseEntity.ok(userService.spendPoints(userId, request));
+    }
+
+    @PostMapping("/v1/internal/users/{userId}/points/restore")
+    public ResponseEntity<Void> restorePoints(
+            @PathVariable UUID userId,
+            @Valid @RequestBody RestorePointsRequest request) {
+        userService.restorePoints(userId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/v1/internal/users/contact-info")
     public ResponseEntity<List<UserContactInfoDto>> getInternalUserContactInfo(
             @RequestParam(value = "userIds", required = true) List<UUID> userIds) {
 
@@ -56,12 +71,12 @@ public class UserController {
         return ResponseEntity.ok(userService.getUserContactInfo(userIds));
     }
 
-    @GetMapping("/users/{id}")
+    @GetMapping("/v1/users/{id}")
     public ResponseEntity<UserDto> getUserById(@PathVariable("id") UUID userId) {
         return ResponseEntity.ok(userService.getUserById(userId));
     }
 
-    @GetMapping("/users")
+    @GetMapping("/v1/users")
     public ResponseEntity<PagedUserResponse> getUsersList(
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "10") int size,
@@ -70,7 +85,7 @@ public class UserController {
         return ResponseEntity.ok(PagedUserResponse.from(userService.getUsers(page, size, sortBy, sortDir)));
     }
 
-    @PutMapping("/users/{id}")
+    @PutMapping("/v1/users/{id}")
     public ResponseEntity<Void> updateUser(
             @PathVariable("id") UUID userId,
             @Valid @RequestBody UpdateUserRequest request) {
@@ -78,14 +93,14 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/users/register")
+    @PostMapping("/v1/users/register")
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         log.info("Registering new user: {}", request.getEmail());
         RegisterResponse body = RegisterResponse.fromEntity(userService.createUser(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
-    @GetMapping("/me/profile")
+    @GetMapping("/v1/me/profile")
     public ResponseEntity<UserProfileDto> profile(
             @RequestHeader(value = "X-User-Id") String requestUserId) {
 
@@ -101,7 +116,7 @@ public class UserController {
         }
     }
 
-    @DeleteMapping("/users/{id}")
+    @DeleteMapping("/v1/users/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable("id") UUID userId) {
         userService.deleteUser(userId);
         return ResponseEntity.noContent().build();

@@ -8,6 +8,7 @@ import ru.saschoolsport.cart.client.CatalogServiceClient;
 import ru.saschoolsport.cart.dto.GetModelsInfoInternalRequest;
 import ru.saschoolsport.cart.dto.GetModelsInfoInternalResponse;
 import ru.saschoolsport.cart.dto.GetUserCartResponse;
+import ru.saschoolsport.cart.dto.InternalGetUserCartResponse;
 import ru.saschoolsport.cart.entity.Cart;
 import ru.saschoolsport.cart.entity.CartItem;
 import ru.saschoolsport.cart.repository.CartItemRepository;
@@ -34,6 +35,27 @@ public class CartService {
                 .map(item -> toCartItem(item, models.get(item.getEquipmentId())))
                 .toList();
         return GetUserCartResponse.fromEntity(cart, items);
+    }
+
+    public InternalGetUserCartResponse internalGetUserCart(UUID userId) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
+        List<CartItem> cartItems = cartItemRepository.findAllByCartId(cart.getId());
+
+        List<InternalGetUserCartResponse.Item> items = cartItems.stream()
+                .map(item -> new InternalGetUserCartResponse.Item(item.getEquipmentId(), item.getQuantity()))
+                .toList();
+        return InternalGetUserCartResponse.fromEntity(cart, items);
+    }
+
+    @Transactional
+    public void clearUserCart(UUID userId) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
+        cartItemRepository.deleteAllByCart_Id(cart.getId());
+        cart.setRentalStart(null);
+        cart.setRentDurationHours(null);
+        cart.setPickupPointId(null);
     }
 
     public void addModelToCart(UUID userId, UUID modelId) {

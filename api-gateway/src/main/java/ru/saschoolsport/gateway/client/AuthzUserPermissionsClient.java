@@ -34,7 +34,7 @@ public class AuthzUserPermissionsClient implements UserPermissionsClient {
         }
 
         return authorizationWebClient.get()
-                .uri("/internal/permissions?user_id={id}", userId)
+                .uri("/v1/internal/permissions?user_id={id}", userId)
                 .retrieve()
                 .bodyToMono(PERMISSION_NAMES)
                 .map(names -> names == null ? Set.<String>of() : Set.copyOf(names))

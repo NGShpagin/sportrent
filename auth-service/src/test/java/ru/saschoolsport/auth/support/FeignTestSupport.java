@@ -12,7 +12,7 @@ public final class FeignTestSupport {
     }
 
     private static Request request() {
-        return Request.create(Request.HttpMethod.POST, "http://user-service/internal/auth/validate",
+        return Request.create(Request.HttpMethod.POST, "http://user-service/v1/internal/auth/validate",
                 Map.of(), null, StandardCharsets.UTF_8, null);
     }
 

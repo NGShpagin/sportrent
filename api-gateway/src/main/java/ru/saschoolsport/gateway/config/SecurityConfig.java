@@ -26,10 +26,10 @@ public class SecurityConfig {
      * this is the single source of truth for the public-path whitelist.
      */
     public static final String[] PUBLIC_EXACT_PATHS = {
-            "/api/auth/login",
-            "/api/auth/refresh",
-            "/api/auth/logout",
-            "/api/users/register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/logout",
+            "/api/v1/users/register",
             "/actuator/health"
     };
 
@@ -74,7 +74,7 @@ public class SecurityConfig {
                 .logout(ServerHttpSecurity.LogoutSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(allPublicPatterns).permitAll()
-                        .pathMatchers("/api/me/**").authenticated()
+                        .pathMatchers("/api/v1/me/**").authenticated()
                         .pathMatchers("/internal/**").denyAll()
                         // Only /actuator/health is public (see PUBLIC_EXACT_PATHS); everything else
                         // under /actuator is closed even to authenticated users.

@@ -11,10 +11,10 @@ import java.util.UUID;
 @FeignClient(name = "user-service", fallbackFactory = UserServiceClientFallback.class)
 public interface UserServiceClient {
 
-    @PostMapping("/internal/auth/validate")
+    @PostMapping("/v1/internal/auth/validate")
     UserDto authenticate(@RequestBody LoginRequest validateRequest);
 
-    @GetMapping("/internal/users")
+    @GetMapping("/v1/internal/users")
     UserDto getUser(@RequestParam(value = "userId", required = false) UUID userId,
                         @RequestParam(value = "email", required = false) String email);
 }

@@ -77,7 +77,7 @@ class JwtAuthenticationFilterTest {
     void validTokenPassesAndGatewayHeadersOverwriteClientSuppliedOnes() {
         when(chain.filter(any())).thenReturn(Mono.empty());
 
-        filter.filter(get("/api/users", "Bearer " + token(key, 60_000)), chain).block();
+        filter.filter(get("/api/v1/users", "Bearer " + token(key, 60_000)), chain).block();
 
         ArgumentCaptor<ServerWebExchange> forwarded = ArgumentCaptor.forClass(ServerWebExchange.class);
         verify(chain).filter(forwarded.capture());
@@ -89,7 +89,7 @@ class JwtAuthenticationFilterTest {
     @Test
     void missingOrMalformedAuthorizationIs401() {
         for (String header : new String[]{null, "Basic abc", "Bearer"}) {
-            ServerWebExchange exchange = get("/api/users", header);
+            ServerWebExchange exchange = get("/api/v1/users", header);
 
             filter.filter(exchange, chain).block();
 
@@ -100,7 +100,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void expiredTokenIs401() {
-        ServerWebExchange exchange = get("/api/users", "Bearer " + token(key, -1_000));
+        ServerWebExchange exchange = get("/api/v1/users", "Bearer " + token(key, -1_000));
 
         filter.filter(exchange, chain).block();
 
@@ -111,7 +111,7 @@ class JwtAuthenticationFilterTest {
     @Test
     void tokenSignedWithAnotherKeyIs401() {
         SecretKey attackerKey = Keys.hmacShaKeyFor(randomKey());
-        ServerWebExchange exchange = get("/api/users", "Bearer " + token(attackerKey, 60_000));
+        ServerWebExchange exchange = get("/api/v1/users", "Bearer " + token(attackerKey, 60_000));
 
         filter.filter(exchange, chain).block();
 
@@ -123,7 +123,7 @@ class JwtAuthenticationFilterTest {
     void publicPathNeedsNoToken() {
         when(chain.filter(any())).thenReturn(Mono.empty());
 
-        filter.filter(get("/api/auth/login", null), chain).block();
+        filter.filter(get("/api/v1/auth/login", null), chain).block();
         filter.filter(get("/actuator/health", null), chain).block();
 
         verify(chain, org.mockito.Mockito.times(2)).filter(any());

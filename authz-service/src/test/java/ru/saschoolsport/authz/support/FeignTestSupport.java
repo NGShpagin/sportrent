@@ -12,7 +12,7 @@ public final class FeignTestSupport {
     }
 
     private static Request request() {
-        return Request.create(Request.HttpMethod.GET, "http://user-service/internal/users",
+        return Request.create(Request.HttpMethod.GET, "http://user-service/v1/internal/users",
                 Map.of(), null, StandardCharsets.UTF_8, null);
     }
 

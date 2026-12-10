@@ -8,6 +8,8 @@
 # Images are built locally by default (saschoolsport/<service>:latest). CI (.github/workflows/ci-cd.yml)
 # publishes them to GHCR and deploys with IMAGE_PREFIX=ghcr.io/<owner>/saschoolsport IMAGE_TAG=<git sha>,
 # using `pull` + `up -d --no-build` instead of building on the server.
+# CI also copies postgres and caddy into that same GHCR path and sets POSTGRES_IMAGE / CADDY_IMAGE,
+# so the server never pulls those from Docker Hub.
 #
 # docker-compose.yml stays the "databases only" file for local development and the e2e scripts.
 
@@ -29,7 +31,7 @@ x-healthcheck: &healthcheck-base
 services:
   # ---------- database: one Postgres, one schema + login role per service (port 5432 open for readonly workshop access) ----------
   db:
-    image: postgres:17-alpine
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     restart: unless-stopped
     networks: [backend]
     environment:
@@ -213,7 +215,7 @@ services:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
 
   caddy:
-    image: caddy:2-alpine
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
     restart: unless-stopped
     networks: [backend]
     ports:

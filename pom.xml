@@ -24,12 +24,14 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <lombok.version>1.18.46</lombok.version>
-        <spring-boot.version>4.1.2</spring-boot.version>
-        <spring-cloud.version>2025.1.4</spring-cloud.version>
+        <spring-boot.version>4.1.3</spring-boot.version>
+        <spring-cloud.version>2025.1.5</spring-cloud.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <!-- Built against Spring Boot 4.1.x. Do not use the 2.x line. -->
+        <springdoc.version>3.2.0</springdoc.version>
 
         <!--
-          Security pins: versions that Spring Boot 4.1.2 / Spring Cloud 2025.1.4 still manage at a
+          Security pins: versions that Spring Boot 4.1.3 / Spring Cloud 2025.1.5 still manage at a
           vulnerable release (checked against OSV on the full dependency tree). Entries declared in
           dependencyManagement win over the imported BOMs, while plain *.version properties do NOT
           (the Boot BOM is imported, not inherited as a parent).
@@ -54,6 +56,8 @@
         <postgresql.version>42.7.15</postgresql.version>
         <tomcat.version>11.0.29</tomcat.version>
         <h2.version>2.5.252</h2.version>
+        <objenesis.version>3.6</objenesis.version>
+        <hibernate.version>7.4.18.Final</hibernate.version>
 
     </properties>
 
@@ -75,7 +79,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Netty 4.2.20 fixed 10 advisories (mTLS bypass via session resumption, HTTP/2 memory, OOB reads); Boot 4.1.2 still ships 4.2.19 -->
+            <!-- Netty pin stays ahead of the BOM: Boot 4.1.3 ships 4.2.20.Final -->
             <dependency>
                 <groupId>io.netty</groupId>
                 <artifactId>netty-bom</artifactId>
@@ -119,6 +123,16 @@
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
                 <version>${lombok.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
 
 
@@ -253,6 +267,17 @@
                 <groupId>com.h2database</groupId>
                 <artifactId>h2</artifactId>
                 <version>${h2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>${objenesis.version}</version>
+            </dependency>
+            <!-- Boot 4.1.3 ships 7.4.15.Final; 7.4.17+ fixes CVE-2026-133442. Pin the artifact only: importing hibernate-platform would also downgrade Byte Buddy and Micrometer. -->
+            <dependency>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-core</artifactId>
+                <version>${hibernate.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

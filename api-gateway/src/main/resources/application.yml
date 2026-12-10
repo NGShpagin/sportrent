@@ -125,6 +125,20 @@ logging:
     "[org.springframework.cloud.gateway]": INFO
     "[org.springframework.security]": INFO
 
+# springdoc serves the Swagger UI and /v3/api-docs/swagger-config.
+# The document at /v3/api-docs is assembled by OpenApiController, so the default generator stays off.
+springdoc:
+  api-docs:
+    enabled: true
+  enable-default-api-docs: false
+  swagger-ui:
+    url: /v3/api-docs
+    config-url: /v3/api-docs/swagger-config
+    disable-swagger-default-url: true
+    validator-url: ""
+    tags-sorter: alpha
+    operations-sorter: alpha
+
 jwt:
   secret: ${JWT_SECRET}
 
@@ -191,6 +205,47 @@ gateway:
       - methods: [GET, HEAD]
         paths: ["/api/v1/promocodes", "/api/v1/promocodes/*"]
         permission: promocode-service.promocodes.read
+
+  # Service paths are the gateway routes with the /api prefix removed (StripPrefix=1).
+  openapi:
+    cache-ttl: 30s
+    fetch-timeout: 5s
+    title: SportRent
+    services:
+      - name: auth-service
+        paths:
+          - /v1/auth/**
+      - name: authz-service
+        paths:
+          - /v1/me/permissions
+          - /v1/roles
+          - /v1/roles/**
+          - /v1/permissions
+          - /v1/permissions/**
+      - name: order-service
+        paths:
+          - /v1/me/orders
+          - /v1/orders
+          - /v1/orders/**
+      - name: user-service
+        paths:
+          - /v1/users
+          - /v1/users/**
+          - /v1/me
+          - /v1/me/**
+      - name: catalog-service
+        paths:
+          - /v1/models
+          - /v1/categories
+      - name: cart-service
+        paths:
+          - /v1/cart
+          - /v1/cart-items
+          - /v1/cart-items/**
+      - name: promocode-service
+        paths:
+          - /v1/promocodes
+          - /v1/promocodes/*
 
 
 app:

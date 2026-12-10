@@ -98,3 +98,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+springdoc:
+  paths-to-exclude:
+    - /v1/internal/**
+    - /error
+  show-actuator: false

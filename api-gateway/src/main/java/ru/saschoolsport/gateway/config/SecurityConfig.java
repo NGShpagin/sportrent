@@ -30,14 +30,20 @@ public class SecurityConfig {
             "/api/v1/auth/refresh",
             "/api/v1/auth/logout",
             "/api/v1/users/register",
-            "/actuator/health"
+            "/actuator/health",
+            // springdoc redirects this exact path to /swagger-ui/index.html
+            "/swagger-ui.html"
     };
 
     /**
      * Path prefixes (without trailing slash) that do not require authentication.
-     * Currently none; kept so both filters and the security rules stay driven by one list.
+     * The merged OpenAPI document and Swagger UI are public; API calls stay authenticated.
      */
-    public static final String[] PUBLIC_PREFIX_PATHS = {};
+    public static final String[] PUBLIC_PREFIX_PATHS = {
+            "/swagger-ui",
+            "/v3/api-docs",
+            "/webjars"
+    };
 
     private final JwtService jwtService;
 

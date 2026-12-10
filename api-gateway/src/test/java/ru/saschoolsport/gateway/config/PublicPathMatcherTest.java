@@ -42,6 +42,17 @@ class PublicPathMatcherTest {
     }
 
     @Test
+    void swaggerUiIsPublic() {
+        assertThat(isPublic("/swagger-ui.html")).isTrue();
+        assertThat(isPublic("/swagger-ui/index.html")).isTrue();
+        assertThat(isPublic("/v3/api-docs")).isTrue();
+        assertThat(isPublic("/v3/api-docs/swagger-config")).isTrue();
+        assertThat(isPublic("/webjars/swagger-ui/index.html")).isTrue();
+        assertThat(isPublic("/swagger-ui-evil")).isFalse();
+        assertThat(isPublic("/v3/api-docs-evil")).isFalse();
+    }
+
+    @Test
     void apiRoutesAreNotPublic() {
         assertThat(isPublic("/api/v1/users")).isFalse();
         assertThat(isPublic("/api/auth/login")).isFalse();

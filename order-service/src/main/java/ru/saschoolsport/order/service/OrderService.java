@@ -244,8 +244,8 @@ public class OrderService {
             item.setCatalogModelId(line.modelId());
             item.setPlannedQuantity(line.quantity());
             Map<String, Object> include = new LinkedHashMap<>();
-            include.put("item_name", line.model().getItemName());
-            include.put("price_per_hour", line.model().getPricePerHour());
+            include.put("itemName", line.model().getItemName());
+            include.put("pricePerHour", line.model().getPricePerHour());
             item.setItemInclude(include);
             items.add(item);
         }
@@ -400,7 +400,7 @@ public class OrderService {
     }
 
     private static String textValue(Map<String, Object> include) {
-        for (String key : new String[]{"item_name", "itemName"}) {
+        for (String key : new String[]{"itemName", "item_name"}) {
             Object value = include.get(key);
             if (value != null) {
                 return value.toString();
@@ -410,7 +410,7 @@ public class OrderService {
     }
 
     private static BigDecimal decimalValue(Map<String, Object> include) {
-        for (String key : new String[]{"price_per_hour", "pricePerHour"}) {
+        for (String key : new String[]{"pricePerHour", "price_per_hour"}) {
             Object value = include.get(key);
             if (value instanceof BigDecimal decimal) {
                 return decimal;

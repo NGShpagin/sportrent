@@ -130,8 +130,8 @@ class OrderServiceCreateOrderTest {
 
         OrderItem item = savedItems().get(0);
         assertThat(item.getPlannedQuantity()).isEqualTo(2);
-        assertThat(item.getItemInclude()).containsEntry("item_name", "Fischer RC4 Race");
-        assertThat((BigDecimal) item.getItemInclude().get("price_per_hour")).isEqualByComparingTo("10.15");
+        assertThat(item.getItemInclude()).containsEntry("itemName", "Fischer RC4 Race");
+        assertThat((BigDecimal) item.getItemInclude().get("pricePerHour")).isEqualByComparingTo("10.15");
 
         assertThat(response.getFixedTotalPrice()).isEqualByComparingTo("60.90");
         assertThat(response.getDiscountAmount()).isEqualByComparingTo("6.09");

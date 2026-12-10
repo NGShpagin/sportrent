@@ -216,7 +216,28 @@ jobs:
              done
              docker compose -f docker-compose.prod.yml exec -T db \
                bash < deploy/ensure-schemas.sh
-             docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
+             # up waits on service_healthy and prints nothing while it waits. A crash loop
+             # (restart: unless-stopped) never settles, so cap the wait and keep a heartbeat.
+             (
+               while true; do
+                 sleep 20
+                 echo '---- still waiting ----'
+                 docker compose -f docker-compose.prod.yml ps --format '{{.Service}} {{.Status}}' || true
+               done
+             ) &
+             progress_pid=\$!
+             set +e
+             timeout 600 docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
+             code=\$?
+             set -e
+             kill "\$progress_pid" 2>/dev/null || true
+             wait "\$progress_pid" 2>/dev/null || true
+             if [ "\$code" -ne 0 ]; then
+               echo "compose up exited \$code"
+               docker compose -f docker-compose.prod.yml ps || true
+               docker compose -f docker-compose.prod.yml logs --tail 80 || true
+               exit "\$code"
+             fi
              docker logout ghcr.io
              docker image prune -f"
       - name: Wait until the stack is healthy

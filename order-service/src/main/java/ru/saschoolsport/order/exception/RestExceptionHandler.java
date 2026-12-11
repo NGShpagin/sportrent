@@ -26,6 +26,11 @@ public class RestExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
+        return error(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage());
+    }
+
     @ExceptionHandler(EntityExistsException.class)
     public ResponseEntity<ErrorResponse> handleConflict(EntityExistsException ex) {
         return error(HttpStatus.CONFLICT, "Conflict", ex.getMessage());

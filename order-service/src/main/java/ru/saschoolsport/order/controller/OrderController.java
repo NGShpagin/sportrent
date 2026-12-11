@@ -38,6 +38,13 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request, userId));
     }
 
+    @PostMapping("/v1/orders/{id}/cancel")
+    public ResponseEntity<Void> cancelOrder(@RequestHeader(value = "X-User-Id") UUID userId,
+                                            @PathVariable("id") UUID orderId) {
+        orderService.cancelOrder(orderId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/v1/me/orders")
     public ResponseEntity<GetOrdersResponse> getMyOrders(
             @RequestHeader(value = "X-User-Id") UUID userId,
@@ -52,6 +59,6 @@ public class OrderController {
     @GetMapping("/v1/orders/{orderId}")
     public ResponseEntity<GetOrderByIdResponse> getOrderById(@RequestHeader(value = "X-User-Id") UUID userId,
                                                              @PathVariable("orderId") UUID orderId) {
-        return ResponseEntity.ok(orderService.getOrderById(orderId));
+        return ResponseEntity.ok(orderService.getOrderById(orderId, userId));
     }
 }

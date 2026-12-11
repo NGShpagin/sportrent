@@ -51,8 +51,12 @@ public class DataInitializer implements CommandLineRunner {
                 "catalog-service.categories.read", "catalog-service.categories", "read", "View catalog categories");
         UserPermission ordersRead = permissionService.findOrCreate(
                 "order-service.orders.read", "order-service.orders", "read", "View all orders");
+        UserPermission ordersReadOwn = permissionService.findOrCreate(
+                "order-service.orders.read-own", "order-service.orders", "read-own", "View an order");
         UserPermission ordersCreate = permissionService.findOrCreate(
                 "order-service.orders.create", "order-service.orders", "create", "Create an order");
+        UserPermission ordersCancel = permissionService.findOrCreate(
+                "order-service.orders.cancel", "order-service.orders", "cancel", "Cancel an order");
         UserPermission cartRead = permissionService.findOrCreate(
                 "cart-service.cart.read", "cart-service.cart", "read", "View own cart");
         UserPermission cartUpdate = permissionService.findOrCreate(
@@ -83,7 +87,9 @@ public class DataInitializer implements CommandLineRunner {
                 modelsRead.getId(),
                 categoriesRead.getId(),
                 ordersRead.getId(),
+                ordersReadOwn.getId(),
                 ordersCreate.getId(),
+                ordersCancel.getId(),
                 cartRead.getId(),
                 cartUpdate.getId(),
                 cartItemCreate.getId(),
@@ -98,7 +104,9 @@ public class DataInitializer implements CommandLineRunner {
                 modelsRead.getId(),
                 categoriesRead.getId(),
                 ordersRead.getId(),
+                ordersReadOwn.getId(),
                 ordersCreate.getId(),
+                ordersCancel.getId(),
                 cartRead.getId(),
                 cartUpdate.getId(),
                 cartItemCreate.getId(),
@@ -111,6 +119,8 @@ public class DataInitializer implements CommandLineRunner {
                 modelsRead.getId(),
                 categoriesRead.getId(),
                 ordersCreate.getId(),
+                ordersReadOwn.getId(),
+                ordersCancel.getId(),
                 cartRead.getId(),
                 cartUpdate.getId(),
                 cartItemCreate.getId(),

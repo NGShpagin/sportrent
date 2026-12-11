@@ -15,6 +15,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
+import ru.saschoolsport.order.client.AuthzServiceClient;
 import ru.saschoolsport.order.client.CartServiceClient;
 import ru.saschoolsport.order.client.CatalogServiceClient;
 import ru.saschoolsport.order.client.PromocodeServiceClient;
@@ -69,6 +70,7 @@ class OrderServiceCreateOrderTest {
     @Mock CatalogServiceClient catalogServiceClient;
     @Mock PromocodeServiceClient promocodeServiceClient;
     @Mock UserServiceClient userServiceClient;
+    @Mock AuthzServiceClient authzServiceClient;
 
     OrderService service;
 
@@ -95,6 +97,7 @@ class OrderServiceCreateOrderTest {
                 catalogServiceClient,
                 promocodeServiceClient,
                 userServiceClient,
+                authzServiceClient,
                 new TransactionTemplate(transactions));
     }
 

@@ -2,6 +2,9 @@ package ru.saschoolsport.order.service;
 
 import feign.FeignException;
 import jakarta.persistence.EntityExistsException;
+import jakarta.persistence.EntityNotFoundException;
+import ru.saschoolsport.order.client.AuthzServiceClient;
+import ru.saschoolsport.order.exception.ForbiddenException;
 import ru.saschoolsport.order.exception.UnresolvedReferenceException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +50,10 @@ public class OrderService {
     private final CatalogServiceClient catalogServiceClient;
     private final PromocodeServiceClient promocodeServiceClient;
     private final UserServiceClient userServiceClient;
+    private final AuthzServiceClient authzServiceClient;
     private final TransactionTemplate transactionTemplate;
+
+    private static final String READ_ANY_ORDER = "order-service.orders.read";
 
     @Transactional(readOnly = true)
     public Page<Order> getOrders(int page, int size, String sortBy, String sortDir) {
@@ -57,6 +63,36 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Page<Order> getMyOrders(UUID userId, int page, int size, String sortBy, String sortDir) {
         return orderRepository.findAllByUserId(userId, pageable(page, size, sortBy, sortDir));
+    }
+
+    @Transactional
+    public void cancelOrder(UUID orderId, UUID userId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+        if (!userId.equals(order.getUserId())) {
+            throw new ForbiddenException("Order belongs to another user");
+        }
+        if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+            return;
+        }
+        if (order.getOrderStatus() != OrderStatus.RESERVED) {
+            throw new EntityExistsException("Only a reserved order can be cancelled");
+        }
+        if (order.getPromocodeId() != null) {
+            call(() -> {
+                promocodeServiceClient.releasePromocode(
+                        new ReleasePromocodeRequest(order.getPromocodeId(), userId));
+                return null;
+            });
+        }
+        int usedPoints = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
+        if (usedPoints > 0) {
+            call(() -> {
+                userServiceClient.restorePoints(userId, new RestorePointsRequest(usedPoints, orderId));
+                return null;
+            });
+        }
+        order.setOrderStatus(OrderStatus.CANCELLED);
     }
 
     public CreateOrderResponse createOrder(CreateOrderRequest request, UUID userId) {
@@ -357,8 +393,12 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public GetOrderByIdResponse getOrderById(UUID orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow();
+    public GetOrderByIdResponse getOrderById(UUID orderId, UUID userId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+        if (!userId.equals(order.getUserId()) && !canReadAnyOrder(userId)) {
+            throw new ForbiddenException("Order belongs to another user");
+        }
         List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(orderId);
 
         List<GetOrderByIdResponse.OrderItemDto> items = orderItems.stream().map(item ->
@@ -391,6 +431,11 @@ public class OrderService {
                 .updatedAt(order.getUpdatedAt())
                 .items(items)
                 .build();
+    }
+
+    private boolean canReadAnyOrder(UUID userId) {
+        PermissionCheckResponse check = authzServiceClient.hasPermission(userId, READ_ANY_ORDER);
+        return check != null && check.isHasPermission();
     }
 
     private static CatalogItemDto toCatalogItem(Map<String, Object> include) {

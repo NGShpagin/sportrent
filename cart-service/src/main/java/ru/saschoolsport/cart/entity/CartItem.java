@@ -8,7 +8,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "cart_items")
+@Table(
+        name = "cart_items",
+        uniqueConstraints = @UniqueConstraint(
+                name = "cart_items_cart_equipment_uk",
+                columnNames = {"cart_id", "equipment_id"}
+        )
+)
 @Getter
 @Setter
 @AllArgsConstructor

@@ -186,9 +186,17 @@ gateway:
         paths: ["/api/v1/orders"]
         permission: order-service.orders.create
 
+      - methods: [POST]
+        paths: ["/api/v1/orders/*/cancel"]
+        permission: order-service.orders.cancel
+
       - methods: [GET, HEAD]
-        paths: ["/api/v1/orders", "/api/v1/orders/*"]
+        paths: ["/api/v1/orders"]
         permission: order-service.orders.read
+
+      - methods: [GET, HEAD]
+        paths: ["/api/v1/orders/*"]
+        permission: order-service.orders.read-own
 
       - methods: [GET, HEAD]
         paths: ["/api/v1/cart"]

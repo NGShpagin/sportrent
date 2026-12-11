@@ -94,6 +94,7 @@ public class CartService {
         cart.setPickupPointId(null);
     }
 
+    @Transactional
     public void addModelToCart(UUID userId, UUID modelId) {
         cartRepository.insertIfAbsent(userId);
         Cart cart = cartRepository.findByUserId(userId)
@@ -103,11 +104,7 @@ public class CartService {
         if (info.getModels() == null || info.getModels().isEmpty()) {
             throw new UnresolvedReferenceException("Model not found");
         }
-        CartItem cartItem = new CartItem();
-        cartItem.setCart(cart);
-        cartItem.setEquipmentId(modelId);
-        cartItem.setQuantity(1);
-        cartItemRepository.save(cartItem);
+        cartItemRepository.addOrIncrement(cart.getId(), modelId);
     }
 
     @Transactional

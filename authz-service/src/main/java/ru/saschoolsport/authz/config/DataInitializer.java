@@ -65,6 +65,8 @@ public class DataInitializer implements CommandLineRunner {
                 "cart-service.cart-items.delete", "cart-service.cart-items", "delete", "Remove an item from the cart");
         UserPermission promocodesRead = permissionService.findOrCreate(
                 "promocode-service.promocodes.read", "promocode-service.promocodes", "read", "View promocodes");
+        UserPermission promocodesCreate = permissionService.findOrCreate(
+                "promocode-service.promocodes.create", "promocode-service.promocodes", "create", "Create a promocode");
 
         // 2. Seed ADMIN role (idempotent)
         Role adminRole = roleService.findOrCreate("ROLE_ADMIN", "Administrator", "Full system access");
@@ -87,7 +89,8 @@ public class DataInitializer implements CommandLineRunner {
                 cartItemCreate.getId(),
                 cartItemUpdate.getId(),
                 cartItemDelete.getId(),
-                promocodesRead.getId()
+                promocodesRead.getId(),
+                promocodesCreate.getId()
         ));
 
         roleService.addRolePermissions(workerRole.getId(), Set.of(

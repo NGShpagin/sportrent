@@ -46,7 +46,7 @@ public class Cart {
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", comment = "Время обновления записи")
+    @Column(name = "updated_at", nullable = false, comment = "Время обновления записи")
     private Instant updatedAt;
 
     @AssertTrue(message = "rent_duration_hours must be positive when set")

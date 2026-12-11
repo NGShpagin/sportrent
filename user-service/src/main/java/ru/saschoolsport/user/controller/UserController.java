@@ -71,6 +71,11 @@ public class UserController {
         return ResponseEntity.ok(userService.getUserContactInfo(userIds));
     }
 
+    @GetMapping("/v1/users/{id}/check")
+    public ResponseEntity<Boolean> checkUserExist(@PathVariable("id") UUID userId) {
+        return ResponseEntity.ok(userService.checkUserExist(userId));
+    }
+
     @GetMapping("/v1/users/{id}")
     public ResponseEntity<UserDto> getUserById(@PathVariable("id") UUID userId) {
         return ResponseEntity.ok(userService.getUserById(userId));

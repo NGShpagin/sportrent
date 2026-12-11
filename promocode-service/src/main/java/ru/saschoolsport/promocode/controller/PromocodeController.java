@@ -11,11 +11,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import ru.saschoolsport.promocode.dto.GetPromocodeResponse;
-import ru.saschoolsport.promocode.dto.GetPromocodesResponse;
-import ru.saschoolsport.promocode.dto.ReleasePromocodeRequest;
-import ru.saschoolsport.promocode.dto.UsePromocodeRequest;
-import ru.saschoolsport.promocode.dto.UsePromocodeResponse;
+import ru.saschoolsport.promocode.dto.*;
 import ru.saschoolsport.promocode.service.PromocodeService;
 
 import java.util.UUID;
@@ -45,14 +41,9 @@ public class PromocodeController {
         return ResponseEntity.ok(promocodeService.getPromocode(id));
     }
 
-    @PostMapping("/v1/internal/promocodes/use")
-    public ResponseEntity<UsePromocodeResponse> use(@Valid @RequestBody UsePromocodeRequest request) {
-        return ResponseEntity.ok(promocodeService.use(request));
-    }
-
-    @PostMapping("/v1/internal/promocodes/release")
-    public ResponseEntity<Void> release(@Valid @RequestBody ReleasePromocodeRequest request) {
-        promocodeService.release(request.getPromocodeId(), request.getUserId());
-        return ResponseEntity.noContent().build();
+    @PostMapping("/v1/promocodes")
+    public ResponseEntity<CreatePromocodeResponse> createPromocode(@RequestHeader(value = "X-User-Id") UUID userId,
+                                                                   @Valid @RequestBody CreatePromocodeRequest request) {
+        return ResponseEntity.ok(promocodeService.createPromocode(request));
     }
 }

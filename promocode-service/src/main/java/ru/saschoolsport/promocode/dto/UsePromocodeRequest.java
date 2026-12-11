@@ -2,6 +2,7 @@ package ru.saschoolsport.promocode.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -43,6 +44,10 @@ public class UsePromocodeRequest {
 
         @NotNull(message = "categoryId is required")
         private UUID categoryId;
+
+        @NotNull(message = "quantity is required")
+        @Min(value = 1, message = "quantity must be positive")
+        private Integer quantity;
 
         @NotNull(message = "lineAmount is required")
         @DecimalMin(value = "0.00", message = "lineAmount must be non-negative")

@@ -1,5 +1,6 @@
 package ru.saschoolsport.promocode.exception;
 
+import feign.FeignException;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,11 @@ public class RestExceptionHandler {
         return error(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
+    @ExceptionHandler(UnresolvedReferenceException.class)
+    public ResponseEntity<ErrorResponse> handleUnresolvedReference(UnresolvedReferenceException ex) {
+        return error(HttpStatus.CONFLICT, "Unresolved reference", ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex) {
         return error(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage());
@@ -46,6 +52,13 @@ public class RestExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> handleUnreadable(Exception ex) {
         return error(HttpStatus.BAD_REQUEST, "Bad request", "Malformed request body or parameter");
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ErrorResponse> handleFeign(FeignException ex) {
+        log.error("Downstream service error: status={}", ex.status());
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable",
+                "A downstream service is temporarily unavailable");
     }
 
     @ExceptionHandler(Exception.class)

@@ -35,23 +35,6 @@ public class CartController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/v1/internal/cart")
-    public ResponseEntity<InternalGetUserCartResponse> internalGetUserCart(@RequestHeader("X-User-Id") UUID userId) {
-        return ResponseEntity.ok(cartService.internalGetUserCart(userId));
-    }
-
-    @PostMapping("/v1/internal/cart")
-    public ResponseEntity<Void> internalCreateUserCart(@Valid @RequestBody InternalCreateUserCartRequest request) {
-        cartService.createCart(request.getUserId());
-        return ResponseEntity.ok().build();
-    }
-
-    @DeleteMapping("/v1/internal/cart")
-    public ResponseEntity<Void> clearUserCart(@RequestHeader("X-User-Id") UUID userId) {
-        cartService.clearUserCart(userId);
-        return ResponseEntity.noContent().build();
-    }
-
     @PostMapping("/v1/cart-items")
     public ResponseEntity<Void> addModelToCart(@RequestHeader("X-User-Id") UUID userId,
                                                @Valid @RequestBody AddItemToCartRequest request) {

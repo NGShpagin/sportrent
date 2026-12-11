@@ -1,6 +1,7 @@
 package ru.saschoolsport.cart.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import ru.saschoolsport.cart.exception.UnresolvedReferenceException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -100,7 +101,7 @@ public class CartService {
         GetModelsInfoInternalResponse info = catalogServiceClient.getModelsInfo(
                 new GetModelsInfoInternalRequest(Collections.singletonList(modelId)));
         if (info.getModels() == null || info.getModels().isEmpty()) {
-            throw new EntityNotFoundException("Model not found");
+            throw new UnresolvedReferenceException("Model not found");
         }
         CartItem cartItem = new CartItem();
         cartItem.setCart(cart);

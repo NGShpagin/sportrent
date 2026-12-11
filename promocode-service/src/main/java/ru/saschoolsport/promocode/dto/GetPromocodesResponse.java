@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Page;
 import ru.saschoolsport.promocode.entity.Promocode;
 
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,8 +35,8 @@ public class GetPromocodesResponse {
         private String code;
         private Integer percent;
         private Boolean isActive;
-        private Instant startDate;
-        private Instant endDate;
+        private LocalDate startDate;
+        private LocalDate endDate;
         private UUID userId;
 
         private static PromocodeDto fromEntity(Promocode promocode) {

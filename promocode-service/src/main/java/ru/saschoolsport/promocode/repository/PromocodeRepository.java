@@ -18,6 +18,8 @@ public interface PromocodeRepository extends JpaRepository<Promocode, UUID> {
 
     Optional<Promocode> findByIdAndDeletedAtIsNull(UUID id);
 
+    boolean existsByCodeAndDeletedAtIsNull(String code);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Promocode p where p.code = :code and p.deletedAt is null")
     Optional<Promocode> findByCodeForUpdate(@Param("code") String code);

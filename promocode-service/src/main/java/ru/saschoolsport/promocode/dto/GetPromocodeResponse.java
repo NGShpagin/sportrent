@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import ru.saschoolsport.promocode.entity.Promocode;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,8 +20,8 @@ public class GetPromocodeResponse {
     private String code;
     private Integer percent;
     private Boolean isActive;
-    private Instant startDate;
-    private Instant endDate;
+    private LocalDate startDate;
+    private LocalDate endDate;
     private UUID userId;
     private Integer maxTotalUsers;
     private Map<String, Object> conditions;

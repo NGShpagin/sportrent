@@ -209,6 +209,10 @@ gateway:
         paths: ["/api/v1/cart-items/*"]
         permission: cart-service.cart-items.delete
 
+      - methods: [POST]
+        paths: ["/api/v1/promocodes"]
+        permission: promocode-service.promocodes.create
+
       - methods: [GET, HEAD]
         paths: ["/api/v1/promocodes", "/api/v1/promocodes/*"]
         permission: promocode-service.promocodes.read

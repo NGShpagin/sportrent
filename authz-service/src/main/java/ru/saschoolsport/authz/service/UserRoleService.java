@@ -1,6 +1,7 @@
 package ru.saschoolsport.authz.service;
 
 import ru.saschoolsport.authz.client.UserServiceClient;
+import ru.saschoolsport.authz.exception.UnresolvedReferenceException;
 import ru.saschoolsport.authz.entity.Role;
 import ru.saschoolsport.authz.exception.ServiceUnavailableException;
 import ru.saschoolsport.authz.entity.UserRole;
@@ -48,8 +49,9 @@ public class UserRoleService {
      * this verifies that the user really exists in user-service, so ids cannot be invented.
      * The remote call is made outside any DB transaction.
      *
-     * @throws EntityNotFoundException      role (or user) does not exist
-     * @throws ServiceUnavailableException  user-service cannot be reached
+     * @throws EntityNotFoundException       role does not exist
+     * @throws UnresolvedReferenceException  user does not exist in user-service
+     * @throws ServiceUnavailableException   user-service cannot be reached
      */
     public void assignRole(UUID userId, Long roleId) {
         roleRepository.findByIdAndDeletedAtIsNull(roleId)
@@ -57,7 +59,7 @@ public class UserRoleService {
         try {
             userServiceClient.getUser(userId, null);
         } catch (FeignException.NotFound e) {
-            throw new EntityNotFoundException("User not found: " + userId);
+            throw new UnresolvedReferenceException("User not found: " + userId);
         }
         assignRoleToUser(userId, roleId);
     }

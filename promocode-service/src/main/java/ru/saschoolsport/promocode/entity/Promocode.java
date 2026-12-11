@@ -9,6 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -44,10 +45,10 @@ public class Promocode {
     private String code;
 
     @Column(name = "start_date", nullable = false, comment = "Начало действия промокода")
-    private Instant startDate;
+    private LocalDate startDate;
 
     @Column(name = "end_date", nullable = false, comment = "Конец действия промокода")
-    private Instant endDate;
+    private LocalDate endDate;
 
     @Column(name = "user_id", comment = "ID пользователя. Заполняется для персональных промокодов")
     private UUID userId;

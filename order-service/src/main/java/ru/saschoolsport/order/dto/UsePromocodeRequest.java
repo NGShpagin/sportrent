@@ -26,6 +26,7 @@ public class UsePromocodeRequest {
         private UUID lineId;
         private UUID modelId;
         private UUID categoryId;
+        private Integer quantity;
         private BigDecimal lineAmount;
     }
 }

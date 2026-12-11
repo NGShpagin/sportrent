@@ -2,7 +2,7 @@ package ru.saschoolsport.order.service;
 
 import feign.FeignException;
 import jakarta.persistence.EntityExistsException;
-import jakarta.persistence.EntityNotFoundException;
+import ru.saschoolsport.order.exception.UnresolvedReferenceException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -100,7 +100,7 @@ public class OrderService {
     private PreparedOrder prepare(CreateOrderRequest request, UUID userId) {
         InternalGetUserCartResponse cart = call(() -> cartServiceClient.internalGetUserCart(userId));
         if (cart == null) {
-            throw new EntityNotFoundException("Cart not found");
+            throw new UnresolvedReferenceException("Cart not found");
         }
         if (cart.getItems() == null || cart.getItems().isEmpty()) {
             throw new IllegalArgumentException("Cart is empty");
@@ -117,7 +117,7 @@ public class OrderService {
         GetPickupPointResponse pickupPoint = call(() ->
                 catalogServiceClient.getPickupPointById(cart.getPickupPointId()));
         if (pickupPoint == null || pickupPoint.getId() == null) {
-            throw new EntityNotFoundException("Pickup point not found");
+            throw new UnresolvedReferenceException("Pickup point not found");
         }
 
         Map<UUID, Integer> quantityByModel = new LinkedHashMap<>();
@@ -131,7 +131,7 @@ public class OrderService {
         GetModelsInfoInternalResponse catalog = call(() -> catalogServiceClient.getModelsInfo(
                 new GetModelsInfoInternalRequest(new ArrayList<>(quantityByModel.keySet()))));
         if (catalog == null || catalog.getModelsNotFound() != null && !catalog.getModelsNotFound().isEmpty()) {
-            throw new EntityNotFoundException("Model not found");
+            throw new UnresolvedReferenceException("Model not found");
         }
         Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = new LinkedHashMap<>();
         if (catalog.getModels() != null) {
@@ -148,7 +148,7 @@ public class OrderService {
         for (Map.Entry<UUID, Integer> entry : quantityByModel.entrySet()) {
             GetModelsInfoInternalResponse.ModelDto model = models.get(entry.getKey());
             if (model == null) {
-                throw new EntityNotFoundException("Model not found");
+                throw new UnresolvedReferenceException("Model not found");
             }
             if (model.getPricePerHour() == null) {
                 throw new IllegalArgumentException("Model price is not set");
@@ -179,6 +179,7 @@ public class OrderService {
                         line.modelId(),
                         line.modelId(),
                         line.model().getCategoryId(),
+                        line.quantity(),
                         line.lineAmount()))
                 .toList();
         return new UsePromocodeRequest(prepared.promocodeCode, userId, lines);
@@ -304,7 +305,7 @@ public class OrderService {
     private static RuntimeException translateFeign(FeignException ex) {
         String message = downstreamMessage(ex);
         if (ex.status() == 404) {
-            return new EntityNotFoundException(message);
+            return new UnresolvedReferenceException(message);
         }
         if (ex.status() == 409) {
             return new EntityExistsException(message);

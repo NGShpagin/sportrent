@@ -17,8 +17,8 @@ public interface CartRepository extends JpaRepository<Cart, UUID> {
     @Modifying
     @Transactional
     @Query(value = """
-            INSERT INTO carts (id, user_id, created_at)
-            VALUES (gen_random_uuid(), :userId, now())
+            INSERT INTO carts (id, user_id, created_at, updated_at)
+            VALUES (gen_random_uuid(), :userId, now(), now())
             ON CONFLICT (user_id) DO NOTHING
             """, nativeQuery = true)
     void insertIfAbsent(@Param("userId") UUID userId);

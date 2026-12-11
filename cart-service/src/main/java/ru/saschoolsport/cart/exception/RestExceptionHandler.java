@@ -25,6 +25,11 @@ public class RestExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "Not found", ex.getMessage());
     }
 
+    @ExceptionHandler(UnresolvedReferenceException.class)
+    public ResponseEntity<ErrorResponse> handleUnresolvedReference(UnresolvedReferenceException ex) {
+        return error(HttpStatus.CONFLICT, "Unresolved reference", ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex) {
         return error(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage());

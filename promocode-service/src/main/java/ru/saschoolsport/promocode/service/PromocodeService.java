@@ -9,9 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.saschoolsport.promocode.dto.GetPromocodeResponse;
-import ru.saschoolsport.promocode.dto.UsePromocodeRequest;
-import ru.saschoolsport.promocode.dto.UsePromocodeResponse;
+import ru.saschoolsport.promocode.client.UserServiceClient;
+import ru.saschoolsport.promocode.dto.*;
+import ru.saschoolsport.promocode.exception.UnresolvedReferenceException;
 import ru.saschoolsport.promocode.entity.Promocode;
 import ru.saschoolsport.promocode.entity.PromocodeUsed;
 import ru.saschoolsport.promocode.repository.PromocodeRepository;
@@ -19,8 +19,9 @@ import ru.saschoolsport.promocode.repository.PromocodeUsedRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ public class PromocodeService {
 
     private final PromocodeRepository promocodeRepository;
     private final PromocodeUsedRepository promocodeUsedRepository;
+    private final UserServiceClient userServiceClient;
 
     @Transactional(readOnly = true)
     public Page<Promocode> getPromocodes(int page, int size, String sortBy, String sortDir) {
@@ -52,14 +54,38 @@ public class PromocodeService {
     }
 
     @Transactional
+    public CreatePromocodeResponse createPromocode(CreatePromocodeRequest req) {
+        if (req.getStartDate().isAfter(req.getEndDate())) {
+            throw new IllegalArgumentException("startDate must not be after endDate");
+        }
+        String code = req.getCode().trim();
+        if (promocodeRepository.existsByCodeAndDeletedAtIsNull(code)) {
+            throw new EntityExistsException("Promocode already exists");
+        }
+        if (req.getUserId() != null && !userServiceClient.checkUserExist(req.getUserId())) {
+            throw new UnresolvedReferenceException("User not found");
+        }
+        Promocode promocode = new Promocode();
+        promocode.setCode(code);
+        promocode.setUserId(req.getUserId());
+        promocode.setConditions(toConditions(req.getConditions()));
+        promocode.setIsActive(req.getIsActive());
+        promocode.setMaxTotalUsers(req.getMaxTotalUsers());
+        promocode.setPercent(req.getPercent());
+        promocode.setStartDate(req.getStartDate());
+        promocode.setEndDate(req.getEndDate());
+        return new CreatePromocodeResponse(promocodeRepository.save(promocode).getId());
+    }
+
+    @Transactional
     public UsePromocodeResponse use(UsePromocodeRequest request) {
         Promocode promocode = promocodeRepository.findByCodeForUpdate(request.getCode().trim())
                 .orElseThrow(() -> new EntityNotFoundException("Promocode not found"));
-        Instant now = Instant.now();
+        LocalDate today = LocalDate.now();
         if (!Boolean.TRUE.equals(promocode.getIsActive())) {
             throw new IllegalArgumentException("Promocode is not active");
         }
-        if (now.isBefore(promocode.getStartDate()) || now.isAfter(promocode.getEndDate())) {
+        if (today.isBefore(promocode.getStartDate()) || today.isAfter(promocode.getEndDate())) {
             throw new IllegalArgumentException("Promocode is outside its validity period");
         }
         if (promocode.getUserId() != null && !promocode.getUserId().equals(request.getUserId())) {
@@ -74,9 +100,6 @@ public class PromocodeService {
         }
 
         List<UsePromocodeResponse.Line> discounted = discountLines(promocode, request.getLines());
-        if (discounted.isEmpty()) {
-            throw new IllegalArgumentException("Promocode does not apply to any line");
-        }
 
         PromocodeUsed used = new PromocodeUsed();
         used.setPromocode(promocode);
@@ -98,8 +121,29 @@ public class PromocodeService {
         Set<UUID> modelIds = uuidSet(promocode.getConditions(), "modelIds");
         Set<UUID> categoryIds = uuidSet(promocode.getConditions(), "categoryIds");
         boolean restricted = !modelIds.isEmpty() || !categoryIds.isEmpty();
-        return lines.stream()
+        List<UsePromocodeRequest.Line> eligible = lines.stream()
                 .filter(line -> applies(line, restricted, modelIds, categoryIds))
+                .toList();
+        if (eligible.isEmpty()) {
+            throw new IllegalArgumentException("Promocode does not apply to any line");
+        }
+        Integer itemCount = intCondition(promocode.getConditions(), "itemCount");
+        if (itemCount != null) {
+            int quantity = eligible.stream().mapToInt(UsePromocodeRequest.Line::getQuantity).sum();
+            if (quantity < itemCount) {
+                throw new IllegalArgumentException("Promocode requires at least " + itemCount + " items");
+            }
+        }
+        BigDecimal minSum = decimalCondition(promocode.getConditions(), "minSum");
+        if (minSum != null) {
+            BigDecimal sum = eligible.stream()
+                    .map(UsePromocodeRequest.Line::getLineAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (sum.compareTo(minSum) < 0) {
+                throw new IllegalArgumentException("Promocode requires a minimum amount of " + minSum.toPlainString());
+            }
+        }
+        return eligible.stream()
                 .map(line -> new UsePromocodeResponse.Line(
                         line.getLineId(),
                         discount(line.getLineAmount(), promocode.getPercent())))
@@ -121,6 +165,52 @@ public class PromocodeService {
     private static BigDecimal discount(BigDecimal amount, int percent) {
         return amount.multiply(BigDecimal.valueOf(percent))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    private static Map<String, Object> toConditions(CreatePromocodeRequest.Conditions conditions) {
+        Map<String, Object> stored = new HashMap<>();
+        if (conditions.getItemCount() != null) {
+            stored.put("itemCount", conditions.getItemCount());
+        }
+        if (conditions.getMinSum() != null) {
+            stored.put("minSum", conditions.getMinSum());
+        }
+        if (conditions.getCategoryIds() != null) {
+            stored.put("categoryIds", List.of(conditions.getCategoryIds().toString()));
+        }
+        return stored;
+    }
+
+    private static Integer intCondition(Map<String, Object> conditions, String key) {
+        Object value = condition(conditions, key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        return Integer.valueOf(value.toString());
+    }
+
+    private static BigDecimal decimalCondition(Map<String, Object> conditions, String key) {
+        Object value = condition(conditions, key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof BigDecimal amount) {
+            return amount;
+        }
+        if (value instanceof Number number) {
+            return new BigDecimal(number.toString());
+        }
+        return new BigDecimal(value.toString());
+    }
+
+    private static Object condition(Map<String, Object> conditions, String key) {
+        if (conditions == null) {
+            return null;
+        }
+        return conditions.get(key);
     }
 
     private static Set<UUID> uuidSet(Map<String, Object> conditions, String key) {

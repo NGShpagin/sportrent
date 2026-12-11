@@ -1,6 +1,7 @@
 package ru.saschoolsport.authz.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import ru.saschoolsport.authz.exception.UnresolvedReferenceException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -77,7 +78,7 @@ class UserRoleServiceTest {
         when(userServiceClient.getUser(USER, null)).thenThrow(FeignTestSupport.notFound());
 
         assertThatThrownBy(() -> service.assignRole(USER, ROLE_ID))
-                .isInstanceOf(EntityNotFoundException.class)
+                .isInstanceOf(UnresolvedReferenceException.class)
                 .hasMessageContaining(USER.toString());
 
         verify(userRoleRepository, never()).save(any());

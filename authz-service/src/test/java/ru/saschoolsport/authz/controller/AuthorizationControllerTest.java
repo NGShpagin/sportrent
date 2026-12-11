@@ -2,6 +2,7 @@ package ru.saschoolsport.authz.controller;
 
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
+import ru.saschoolsport.authz.exception.UnresolvedReferenceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -141,8 +142,18 @@ class AuthorizationControllerTest {
     }
 
     @Test
-    void assignRole_unknownUserOrRoleIs404() throws Exception {
-        org.mockito.Mockito.doThrow(new EntityNotFoundException("User not found: " + USER_ID))
+    void assignRole_unknownUserIs409() throws Exception {
+        org.mockito.Mockito.doThrow(new UnresolvedReferenceException("User not found: " + USER_ID))
+                .when(userRoleService).assignRole(USER_ID, 7L);
+
+        mvc.perform(put("/v1/roles/7/users/" + USER_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Unresolved reference"));
+    }
+
+    @Test
+    void assignRole_unknownRoleIs404() throws Exception {
+        org.mockito.Mockito.doThrow(new EntityNotFoundException("Role not found: 7"))
                 .when(userRoleService).assignRole(USER_ID, 7L);
 
         mvc.perform(put("/v1/roles/7/users/" + USER_ID)).andExpect(status().isNotFound());

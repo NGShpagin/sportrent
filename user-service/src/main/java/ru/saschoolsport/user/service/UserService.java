@@ -48,6 +48,10 @@ public class UserService {
         return UserDto.fromEntity(findActiveUserById(id));
     }
 
+    public Boolean checkUserExist(UUID userId) {
+        return userRepository.existsById(userId);
+    }
+
     @Transactional
     public SpendPointsResponse spendPoints(UUID userId, SpendPointsRequest request) {
         User user = userRepository.findActiveForUpdate(userId)

@@ -113,6 +113,7 @@ class OrderServiceCreateOrderTest {
         verify(promocodeServiceClient).usePromocode(promoCaptor.capture());
         UsePromocodeRequest.Line line = promoCaptor.getValue().getLines().get(0);
         assertThat(line.getLineAmount()).isEqualByComparingTo("60.90");
+        assertThat(line.getQuantity()).isEqualTo(2);
         assertThat(line.getModelId()).isEqualTo(MODEL_ID);
         assertThat(line.getCategoryId()).isEqualTo(CATEGORY_ID);
 

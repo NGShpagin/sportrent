@@ -38,8 +38,10 @@ public class UsePromocodeRequest {
         @NotNull(message = "lineId is required")
         private UUID lineId;
 
+        @NotNull(message = "modelId is required")
         private UUID modelId;
 
+        @NotNull(message = "categoryId is required")
         private UUID categoryId;
 
         @NotNull(message = "lineAmount is required")

@@ -102,9 +102,6 @@ public class OrderService {
         if (cart == null) {
             throw new EntityNotFoundException("Cart not found");
         }
-        if (request.getCartId() != null && !request.getCartId().equals(cart.getCartId())) {
-            throw new IllegalArgumentException("Cart does not match the current user");
-        }
         if (cart.getItems() == null || cart.getItems().isEmpty()) {
             throw new IllegalArgumentException("Cart is empty");
         }
@@ -116,6 +113,11 @@ public class OrderService {
         }
         if (cart.getPickupPointId() == null) {
             throw new IllegalArgumentException("Pickup point is not selected");
+        }
+        GetPickupPointResponse pickupPoint = call(() ->
+                catalogServiceClient.getPickupPointById(cart.getPickupPointId()));
+        if (pickupPoint == null || pickupPoint.getId() == null) {
+            throw new EntityNotFoundException("Pickup point not found");
         }
 
         Map<UUID, Integer> quantityByModel = new LinkedHashMap<>();

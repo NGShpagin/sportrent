@@ -61,7 +61,7 @@ public class CartController {
 
     @DeleteMapping("/v1/cart-items/{id}")
     public ResponseEntity<Void> deleteItemToCart(@RequestHeader("X-User-Id") UUID userId,
-                                                 @PathVariable UUID id) {
+                                                 @PathVariable("id") UUID id) {
         cartService.deleteCartItem(userId, id);
         return ResponseEntity.ok().build();
     }

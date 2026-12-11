@@ -51,7 +51,7 @@ public class OrderController {
 
     @GetMapping("/v1/orders/{orderId}")
     public ResponseEntity<GetOrderByIdResponse> getOrderById(@RequestHeader(value = "X-User-Id") UUID userId,
-                                                             @PathVariable UUID orderId) {
+                                                             @PathVariable("orderId") UUID orderId) {
         return ResponseEntity.ok(orderService.getOrderById(orderId));
     }
 }

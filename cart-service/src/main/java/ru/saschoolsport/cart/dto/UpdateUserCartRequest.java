@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -14,4 +15,6 @@ public class UpdateUserCartRequest {
     private LocalDate rentStartDate;
     @Positive(message = "rentDurationHours must be positive")
     private Integer rentDurationHours;
+
+    private UUID pickupPointId;
 }

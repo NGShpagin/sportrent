@@ -16,7 +16,6 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateOrderRequest {
-    private UUID cartId;
 
     @NotNull(message = "customer is required")
     @Valid

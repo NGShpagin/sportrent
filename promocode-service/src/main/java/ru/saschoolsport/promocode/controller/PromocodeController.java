@@ -41,7 +41,7 @@ public class PromocodeController {
     @GetMapping("/v1/promocodes/{id}")
     public ResponseEntity<GetPromocodeResponse> getPromocode(
             @RequestHeader(value = "X-User-Id") UUID userId,
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         return ResponseEntity.ok(promocodeService.getPromocode(id));
     }
 

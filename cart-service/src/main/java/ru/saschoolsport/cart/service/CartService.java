@@ -46,17 +46,17 @@ public class CartService {
 
     @Transactional
     public UpdateUserCartResponse updateCart(UUID userId, UpdateUserCartRequest req) {
-        if (req.getRentDurationHours() == null && req.getRentStartDate() == null) {
-            throw new IllegalArgumentException("rentStartDate or rentDurationHours is required");
+        if (req.getRentDurationHours() == null
+                && req.getRentStartDate() == null
+                && req.getPickupPointId() == null) {
+            throw new IllegalArgumentException(
+                    "rentStartDate, rentDurationHours or pickupPointId is required");
         }
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
-        if (req.getRentStartDate() != null) {
-            cart.setRentalStart(req.getRentStartDate());
-        }
-        if (req.getRentDurationHours() != null) {
-            cart.setRentDurationHours(req.getRentDurationHours());
-        }
+        cart.setRentalStart(req.getRentStartDate());
+        cart.setRentDurationHours(req.getRentDurationHours());
+        cart.setPickupPointId(req.getPickupPointId());
         cartRepository.save(cart);
         List<CartItem> cartItems = cartItemRepository.findAllByCartId(cart.getId());
         Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);

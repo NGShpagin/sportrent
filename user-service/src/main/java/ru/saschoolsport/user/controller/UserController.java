@@ -47,14 +47,14 @@ public class UserController {
 
     @PostMapping("/v1/internal/users/{userId}/points/spend")
     public ResponseEntity<SpendPointsResponse> spendPoints(
-            @PathVariable UUID userId,
+            @PathVariable("userId") UUID userId,
             @Valid @RequestBody SpendPointsRequest request) {
         return ResponseEntity.ok(userService.spendPoints(userId, request));
     }
 
     @PostMapping("/v1/internal/users/{userId}/points/restore")
     public ResponseEntity<Void> restorePoints(
-            @PathVariable UUID userId,
+            @PathVariable("userId") UUID userId,
             @Valid @RequestBody RestorePointsRequest request) {
         userService.restorePoints(userId, request);
         return ResponseEntity.noContent().build();

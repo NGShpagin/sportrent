@@ -22,6 +22,7 @@ import ru.saschoolsport.order.client.UserServiceClient;
 import ru.saschoolsport.order.dto.CreateOrderRequest;
 import ru.saschoolsport.order.dto.CreateOrderResponse;
 import ru.saschoolsport.order.dto.GetModelsInfoInternalResponse;
+import ru.saschoolsport.order.dto.GetPickupPointResponse;
 import ru.saschoolsport.order.dto.InternalGetUserCartResponse;
 import ru.saschoolsport.order.dto.ReleasePromocodeRequest;
 import ru.saschoolsport.order.dto.RestorePointsRequest;
@@ -101,6 +102,7 @@ class OrderServiceCreateOrderTest {
     void createOrder_appliesLineTotalDiscountAndLeavesKopecksAfterPoints() {
         when(cartServiceClient.internalGetUserCart(USER_ID)).thenReturn(cart(2, 3));
         when(catalogServiceClient.getModelsInfo(any())).thenReturn(catalog(new BigDecimal("10.15")));
+        when(catalogServiceClient.getPickupPointById(PICKUP_ID)).thenReturn(pickupPoint());
         when(promocodeServiceClient.usePromocode(any())).thenReturn(
                 new UsePromocodeResponse(PROMO_ID, 10, new BigDecimal("6.09"), List.of()));
         when(userServiceClient.spendPoints(any(), any())).thenReturn(new SpendPointsResponse(54, 0));
@@ -146,6 +148,7 @@ class OrderServiceCreateOrderTest {
     void createOrder_withoutPromoOrPointsChargesTheFullTotal() {
         when(cartServiceClient.internalGetUserCart(USER_ID)).thenReturn(cart(1, 2));
         when(catalogServiceClient.getModelsInfo(any())).thenReturn(catalog(new BigDecimal("100.00")));
+        when(catalogServiceClient.getPickupPointById(PICKUP_ID)).thenReturn(pickupPoint());
 
         CreateOrderResponse response = service.createOrder(request(null, false), USER_ID);
 
@@ -164,6 +167,7 @@ class OrderServiceCreateOrderTest {
     void rejectedPromocode_doesNotSaveSpendOrClearTheCart() {
         when(cartServiceClient.internalGetUserCart(USER_ID)).thenReturn(cart(1, 1));
         when(catalogServiceClient.getModelsInfo(any())).thenReturn(catalog(new BigDecimal("350.00")));
+        when(catalogServiceClient.getPickupPointById(PICKUP_ID)).thenReturn(pickupPoint());
         when(promocodeServiceClient.usePromocode(any()))
                 .thenThrow(feign(400, "Promocode is not active"));
 
@@ -182,6 +186,7 @@ class OrderServiceCreateOrderTest {
     void cartClearFailure_removesTheOrderAndReturnsPromoAndPoints() {
         when(cartServiceClient.internalGetUserCart(USER_ID)).thenReturn(cart(1, 2));
         when(catalogServiceClient.getModelsInfo(any())).thenReturn(catalog(new BigDecimal("100.00")));
+        when(catalogServiceClient.getPickupPointById(PICKUP_ID)).thenReturn(pickupPoint());
         when(promocodeServiceClient.usePromocode(any())).thenReturn(
                 new UsePromocodeResponse(PROMO_ID, 10, new BigDecimal("20.00"), List.of()));
         when(userServiceClient.spendPoints(any(), any())).thenReturn(new SpendPointsResponse(50, 10));
@@ -232,7 +237,6 @@ class OrderServiceCreateOrderTest {
 
     private static CreateOrderRequest request(String promocode, boolean useBonus) {
         return new CreateOrderRequest(
-                CART_ID,
                 new CreateOrderRequest.Customer("Иван Петров", "+79001110001"),
                 promocode,
                 useBonus);
@@ -246,6 +250,10 @@ class OrderServiceCreateOrderTest {
                 .pickupPointId(PICKUP_ID)
                 .items(List.of(new InternalGetUserCartResponse.Item(MODEL_ID, quantity)))
                 .build();
+    }
+
+    private static GetPickupPointResponse pickupPoint() {
+        return new GetPickupPointResponse(PICKUP_ID, "Авиамоторная");
     }
 
     private static GetModelsInfoInternalResponse catalog(BigDecimal pricePerHour) {

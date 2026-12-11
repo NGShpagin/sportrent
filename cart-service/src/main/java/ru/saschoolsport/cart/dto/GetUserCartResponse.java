@@ -17,6 +17,7 @@ public class GetUserCartResponse {
     private UUID cartId;
     private LocalDate rentStartDate;
     private Integer rentDurationHours;
+    private UUID pickupPointId;
     private List<CartItemDto> cartItemList;
 
 
@@ -25,6 +26,7 @@ public class GetUserCartResponse {
                 .cartId(cart.getId())
                 .rentStartDate(cart.getRentalStart())
                 .rentDurationHours(cart.getRentDurationHours())
+                .pickupPointId(cart.getPickupPointId())
                 .cartItemList(cartItemList)
                 .build();
     }

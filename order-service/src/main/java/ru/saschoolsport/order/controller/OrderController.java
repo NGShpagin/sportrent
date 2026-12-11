@@ -45,6 +45,20 @@ public class OrderController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/v1/orders/{id}/issue")
+    public ResponseEntity<Void> issueOrder(@RequestHeader(value = "X-User-Id") UUID userId,
+                                            @PathVariable("id") UUID orderId) {
+        orderService.issueOrder(orderId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/v1/orders/{id}/return")
+    public ResponseEntity<Void> returnOrder(@RequestHeader(value = "X-User-Id") UUID userId,
+                                            @PathVariable("id") UUID orderId) {
+        orderService.completeOrder(orderId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/v1/me/orders")
     public ResponseEntity<GetOrdersResponse> getMyOrders(
             @RequestHeader(value = "X-User-Id") UUID userId,

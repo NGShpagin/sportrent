@@ -10,6 +10,6 @@ import java.util.UUID;
 @FeignClient(name = "user-service", configuration = InternalApiKeyFeignConfig.class)
 public interface UserServiceClient {
 
-    @GetMapping("/v1/users/{id}/check")
+    @GetMapping("/v1/internal/users/{id}/check")
     boolean checkUserExist(@PathVariable("id") UUID userId);
 }

@@ -19,6 +19,8 @@ import ru.saschoolsport.user.entity.User;
 import ru.saschoolsport.user.repository.BalanceHistoryRepository;
 import ru.saschoolsport.user.repository.UserRepository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -65,6 +67,24 @@ public class UserService {
         user.setCurrentBalancePoints(after);
         balanceHistoryRepository.save(history(user, request.getOrderId(), -used, BalanceTransactionType.DEBIT, after));
         return new SpendPointsResponse(used, after);
+    }
+
+    @Transactional
+    public AccruePointsResponse accruePoints(UUID userId, AccruePointsRequest request) {
+        int points = request.getAmount()
+                .multiply(BigDecimal.TEN)
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN)
+                .intValueExact();
+        if (points == 0) {
+            return new AccruePointsResponse(0);
+        }
+        User user = userRepository.findActiveForUpdate(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        int balance = user.getCurrentBalancePoints() == null ? 0 : user.getCurrentBalancePoints();
+        int after = balance + points;
+        user.setCurrentBalancePoints(after);
+        balanceHistoryRepository.save(history(user, request.getOrderId(), points, BalanceTransactionType.CREDIT, after));
+        return new AccruePointsResponse(points);
     }
 
     @Transactional

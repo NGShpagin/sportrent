@@ -34,7 +34,7 @@ class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new UserController(userService))
+        mvc = MockMvcBuilders.standaloneSetup(new UserController(userService), new InternalUserController(userService))
                 .setControllerAdvice(new RestExceptionHandler())
                 .build();
     }

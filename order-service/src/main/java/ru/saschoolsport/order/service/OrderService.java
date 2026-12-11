@@ -28,6 +28,8 @@ import ru.saschoolsport.order.repository.OrderItemRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,6 +56,8 @@ public class OrderService {
     private final TransactionTemplate transactionTemplate;
 
     private static final String READ_ANY_ORDER = "order-service.orders.read";
+    private static final String ISSUE_ORDER = "order-service.orders.issue";
+    private static final String RETURN_ORDER = "order-service.orders.return";
 
     @Transactional(readOnly = true)
     public Page<Order> getOrders(int page, int size, String sortBy, String sortDir) {
@@ -63,6 +67,57 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Page<Order> getMyOrders(UUID userId, int page, int size, String sortBy, String sortDir) {
         return orderRepository.findAllByUserId(userId, pageable(page, size, sortBy, sortDir));
+    }
+
+    @Transactional
+    public void issueOrder(UUID orderId, UUID userId) {
+        requireStaff(userId, ISSUE_ORDER, "Only staff can issue an order");
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+        if (order.getOrderStatus() == OrderStatus.ISSUED) {
+            throw new EntityExistsException("Order already issued");
+        }
+        if (order.getOrderStatus() != OrderStatus.RESERVED) {
+            throw new EntityExistsException("Only a reserved order can be issued");
+        }
+        List<OrderItem> items = orderItemRepository.findAllByOrder_Id(orderId);
+        for (OrderItem item : items) {
+            item.setIssuedQuantity(item.getPlannedQuantity());
+        }
+        order.setActualIssuedAt(Instant.now());
+        order.setIssuedByEmployeeId(userId);
+        order.setOrderStatus(OrderStatus.ISSUED);
+    }
+
+    @Transactional
+    public void completeOrder(UUID orderId, UUID userId) {
+        requireStaff(userId, RETURN_ORDER, "Only staff can return an order");
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+        if (order.getOrderStatus() == OrderStatus.RETURNED) {
+            throw new EntityExistsException("Order already returned");
+        }
+        if (order.getOrderStatus() != OrderStatus.ISSUED) {
+            throw new EntityExistsException("Only an issued order can be returned");
+        }
+        if (order.getActualIssuedAt() == null) {
+            throw new IllegalArgumentException("Rental start time is not set");
+        }
+        Instant actualEnd = Instant.now();
+        List<OrderItem> items = orderItemRepository.findAllByOrder_Id(orderId);
+        BigDecimal added = overtimeCharge(order, items, actualEnd);
+        BigDecimal payable = safeBigDecimal(order.getAmountToPay()).add(added).setScale(2, RoundingMode.HALF_UP);
+        AccruePointsResponse accrued = call(() -> userServiceClient.accruePoints(
+                order.getUserId(), new AccruePointsRequest(payable, orderId)));
+        for (OrderItem item : items) {
+            int issued = item.getIssuedQuantity() == null ? item.getPlannedQuantity() : item.getIssuedQuantity();
+            item.setReturnedQuantity(issued);
+        }
+        order.setAddedPrice(added);
+        order.setAccruedPoints(accrued == null || accrued.getAccruedPoints() == null ? 0 : accrued.getAccruedPoints());
+        order.setActualEndAt(actualEnd);
+        order.setReturnedByEmployeeId(userId);
+        order.setOrderStatus(OrderStatus.RETURNED);
     }
 
     @Transactional
@@ -431,6 +486,42 @@ public class OrderService {
                 .updatedAt(order.getUpdatedAt())
                 .items(items)
                 .build();
+    }
+
+    private static BigDecimal overtimeCharge(Order order, List<OrderItem> items, Instant actualEnd) {
+        if (order.getPlannedRentalDurationHours() == null || order.getPlannedRentalDurationHours() <= 0) {
+            throw new IllegalArgumentException("Rental duration is not set");
+        }
+        long extraHours = billedHours(order.getActualIssuedAt(), actualEnd) - order.getPlannedRentalDurationHours();
+        if (extraHours <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal hours = BigDecimal.valueOf(extraHours);
+        BigDecimal added = BigDecimal.ZERO;
+        for (OrderItem item : items) {
+            BigDecimal price = decimalValue(item.getItemInclude() == null ? Map.of() : item.getItemInclude());
+            if (price == null) {
+                throw new IllegalArgumentException("Model price is not set");
+            }
+            int quantity = item.getIssuedQuantity() != null ? item.getIssuedQuantity() : item.getPlannedQuantity();
+            added = added.add(price.multiply(BigDecimal.valueOf(quantity)).multiply(hours));
+        }
+        return added.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static long billedHours(Instant start, Instant end) {
+        long seconds = Duration.between(start, end).getSeconds();
+        if (seconds <= 0) {
+            return 0;
+        }
+        return (seconds + 3599) / 3600;
+    }
+
+    private void requireStaff(UUID userId, String permission, String message) {
+        PermissionCheckResponse check = authzServiceClient.hasPermission(userId, permission);
+        if (check == null || !check.isHasPermission()) {
+            throw new ForbiddenException(message);
+        }
     }
 
     private boolean canReadAnyOrder(UUID userId) {

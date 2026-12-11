@@ -29,9 +29,19 @@ public class CartService {
         Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);
 
         List<GetUserCartResponse.CartItemDto> items = cartItems.stream()
-                .map(item -> toCartItem(item, models.get(item.getEquipmentId())))
+                .map(item -> GetUserCartResponse.CartItemDto.fromEntity(item, models.get(item.getEquipmentId())))
                 .toList();
         return GetUserCartResponse.fromEntity(cart, items);
+    }
+
+    @Transactional
+    public void updateCartItemQuantity(UUID userId, UUID cartItemId, int quantity) {
+        CartItem cartItem = cartItemRepository.findById(cartItemId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart item not found"));
+        if (cartItem.getCart() == null || !userId.equals(cartItem.getCart().getUserId())) {
+            throw new EntityNotFoundException("Cart item not found");
+        }
+        cartItem.setQuantity(quantity);
     }
 
     @Transactional
@@ -52,7 +62,7 @@ public class CartService {
         Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);
 
         List<UpdateUserCartResponse.CartItemDto> items = cartItems.stream()
-                .map(item -> toUpdatedCartItem(item, models.get(item.getEquipmentId())))
+                .map(item -> UpdateUserCartResponse.CartItemDto.fromEntity(item, models.get(item.getEquipmentId())))
                 .toList();
         return UpdateUserCartResponse.fromEntity(cart, items);
     }
@@ -128,31 +138,5 @@ public class CartService {
                         GetModelsInfoInternalResponse.ModelDto::getId,
                         Function.identity(),
                         (left, right) -> left));
-    }
-
-    private static GetUserCartResponse.CartItemDto toCartItem(
-            CartItem item,
-            GetModelsInfoInternalResponse.ModelDto model) {
-        Float price = model == null || model.getPricePerHour() == null
-                ? null
-                : model.getPricePerHour().floatValue();
-        return GetUserCartResponse.CartItemDto.builder()
-                .id(item.getId())
-                .name(model == null ? null : model.getItemName())
-                .quantity(item.getQuantity())
-                .price(price)
-                .build();
-    }
-
-    private static UpdateUserCartResponse.CartItemDto toUpdatedCartItem(
-            CartItem item,
-            GetModelsInfoInternalResponse.ModelDto model) {
-        GetUserCartResponse.CartItemDto mapped = toCartItem(item, model);
-        return UpdateUserCartResponse.CartItemDto.builder()
-                .id(mapped.getId())
-                .name(mapped.getName())
-                .quantity(mapped.getQuantity())
-                .price(mapped.getPrice())
-                .build();
     }
 }

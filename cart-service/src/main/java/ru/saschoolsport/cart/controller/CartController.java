@@ -17,18 +17,26 @@ public class CartController {
     private final CartService cartService;
 
     @GetMapping("/v1/cart")
-    public ResponseEntity<GetUserCartResponse> getUserCart(@RequestHeader("X-User-Id")UUID userId) {
+    public ResponseEntity<GetUserCartResponse> getUserCart(@RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(cartService.getUserCart(userId));
     }
 
     @PutMapping("/v1/cart")
     public ResponseEntity<UpdateUserCartResponse> updateUserCart(@RequestHeader("X-User-Id") UUID userId,
-                                                                  @Valid @RequestBody UpdateUserCartRequest request) {
+                                                                 @Valid @RequestBody UpdateUserCartRequest request) {
         return ResponseEntity.ok(cartService.updateCart(userId, request));
     }
 
+    @PatchMapping("/v1/cart-items/{id}")
+    public ResponseEntity<Void> updateUserCartItemQuantity(@RequestHeader("X-User-Id") UUID userId,
+                                                           @PathVariable(name = "id") UUID cartItemId,
+                                                           @Valid @RequestBody UpdateUserCartItemQuantityRequest request) {
+        cartService.updateCartItemQuantity(userId, cartItemId, request.getTotalQuantity());
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/v1/internal/cart")
-    public ResponseEntity<InternalGetUserCartResponse> internalGetUserCart(@RequestHeader("X-User-Id")UUID userId) {
+    public ResponseEntity<InternalGetUserCartResponse> internalGetUserCart(@RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(cartService.internalGetUserCart(userId));
     }
 
@@ -46,14 +54,14 @@ public class CartController {
 
     @PostMapping("/v1/cart-items")
     public ResponseEntity<Void> addModelToCart(@RequestHeader("X-User-Id") UUID userId,
-                                           @Valid @RequestBody AddItemToCartRequest request) {
+                                               @Valid @RequestBody AddItemToCartRequest request) {
         cartService.addModelToCart(userId, request.getModelId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/v1/cart-items/{id}")
     public ResponseEntity<Void> deleteItemToCart(@RequestHeader("X-User-Id") UUID userId,
-                                              @PathVariable UUID id) {
+                                                 @PathVariable UUID id) {
         cartService.deleteCartItem(userId, id);
         return ResponseEntity.ok().build();
     }

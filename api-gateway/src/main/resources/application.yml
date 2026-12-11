@@ -201,6 +201,10 @@ gateway:
         paths: ["/api/v1/cart-items"]
         permission: cart-service.cart-items.create
 
+      - methods: [PATCH]
+        paths: ["/api/v1/cart-items/*"]
+        permission: cart-service.cart-items.update
+
       - methods: [DELETE]
         paths: ["/api/v1/cart-items/*"]
         permission: cart-service.cart-items.delete

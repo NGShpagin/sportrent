@@ -124,6 +124,7 @@ class PermissionAuthorizationFilterTest {
         assertRule(HttpMethod.PUT, "/api/v1/cart", Kind.REQUIRE, "cart-service.cart.update");
         assertRule(HttpMethod.POST, "/api/v1/cart", Kind.DENY, null);
         assertRule(HttpMethod.POST, "/api/v1/cart-items", Kind.REQUIRE, "cart-service.cart-items.create");
+        assertRule(HttpMethod.PATCH, "/api/v1/cart-items/1", Kind.REQUIRE, "cart-service.cart-items.update");
         assertRule(HttpMethod.DELETE, "/api/v1/cart-items/1", Kind.REQUIRE, "cart-service.cart-items.delete");
         assertRule(HttpMethod.GET, "/api/v1/cart-items", Kind.DENY, null);
         assertRule(HttpMethod.DELETE, "/api/v1/cart-items", Kind.DENY, null);

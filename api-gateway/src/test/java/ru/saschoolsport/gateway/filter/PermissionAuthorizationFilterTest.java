@@ -99,10 +99,21 @@ class PermissionAuthorizationFilterTest {
     }
 
     @Test
+    void catalogPickupPointListRequiresPickupPointsRead() {
+        assertRule(HttpMethod.GET, "/api/v1/pickup-points", Kind.REQUIRE, "catalog-service.pickup-points.read");
+        assertRule(HttpMethod.HEAD, "/api/v1/pickup-points", Kind.REQUIRE, "catalog-service.pickup-points.read");
+        assertRule(HttpMethod.POST, "/api/v1/pickup-points", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/v1/pickup-points/1", Kind.DENY, null);
+        assertRule(HttpMethod.GET, "/api/pickup-points", Kind.DENY, null);
+    }
+
+    @Test
     void catalogModelListRequiresCatalogModelsRead() {
         assertRule(HttpMethod.GET, "/api/v1/models", Kind.REQUIRE, "catalog-service.models.read");
         assertRule(HttpMethod.HEAD, "/api/v1/models", Kind.REQUIRE, "catalog-service.models.read");
-        assertRule(HttpMethod.POST, "/api/v1/models", Kind.DENY, null);
+        assertRule(HttpMethod.POST, "/api/v1/models", Kind.REQUIRE, "catalog-service.models.create");
+        assertRule(HttpMethod.PUT, "/api/v1/models/1", Kind.REQUIRE, "catalog-service.models.update");
+        assertRule(HttpMethod.DELETE, "/api/v1/models/1", Kind.REQUIRE, "catalog-service.models.delete");
         assertRule(HttpMethod.GET, "/api/v1/models/1", Kind.DENY, null);
         assertRule(HttpMethod.GET, "/api/models", Kind.DENY, null);
     }

@@ -47,8 +47,16 @@ public class DataInitializer implements CommandLineRunner {
                 "authz-service.roles.manage", "authz-service.roles", "manage", "Manage roles");
         UserPermission modelsRead    = permissionService.findOrCreate(
                 "catalog-service.models.read", "catalog-service.models", "read", "View catalog models");
+        UserPermission modelsCreate = permissionService.findOrCreate(
+                "catalog-service.models.create", "catalog-service.models", "create", "Create a catalog model");
+        UserPermission modelsUpdate = permissionService.findOrCreate(
+                "catalog-service.models.update", "catalog-service.models", "update", "Update a catalog model");
+        UserPermission modelsDelete = permissionService.findOrCreate(
+                "catalog-service.models.delete", "catalog-service.models", "delete", "Delete a catalog model");
         UserPermission categoriesRead = permissionService.findOrCreate(
                 "catalog-service.categories.read", "catalog-service.categories", "read", "View catalog categories");
+        UserPermission pickupPointsRead = permissionService.findOrCreate(
+                "catalog-service.pickup-points.read", "catalog-service.pickup-points", "read", "View pickup points");
         UserPermission ordersRead = permissionService.findOrCreate(
                 "order-service.orders.read", "order-service.orders", "read", "View all orders");
         UserPermission ordersReadOwn = permissionService.findOrCreate(
@@ -89,7 +97,11 @@ public class DataInitializer implements CommandLineRunner {
                 userDelete.getId(),
                 rolesManage.getId(),
                 modelsRead.getId(),
+                modelsCreate.getId(),
+                modelsUpdate.getId(),
+                modelsDelete.getId(),
                 categoriesRead.getId(),
+                pickupPointsRead.getId(),
                 ordersRead.getId(),
                 ordersReadOwn.getId(),
                 ordersCreate.getId(),
@@ -109,6 +121,7 @@ public class DataInitializer implements CommandLineRunner {
                 userRead.getId(),
                 modelsRead.getId(),
                 categoriesRead.getId(),
+                pickupPointsRead.getId(),
                 ordersRead.getId(),
                 ordersReadOwn.getId(),
                 ordersCreate.getId(),
@@ -126,6 +139,7 @@ public class DataInitializer implements CommandLineRunner {
                 userRead.getId(),
                 modelsRead.getId(),
                 categoriesRead.getId(),
+                pickupPointsRead.getId(),
                 ordersCreate.getId(),
                 ordersReadOwn.getId(),
                 ordersCancel.getId(),

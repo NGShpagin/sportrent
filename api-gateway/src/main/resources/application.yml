@@ -62,7 +62,14 @@ spring:
             - id: catalog-models
               uri: lb://catalog-service
               predicates:
-                - Path=/api/v1/models
+                - Path=/api/v1/models, /api/v1/models/**
+              filters:
+                - StripPrefix=1
+
+            - id: catalog-pickup-points
+              uri: lb://catalog-service
+              predicates:
+                - Path=/api/v1/pickup-points
               filters:
                 - StripPrefix=1
 
@@ -177,10 +184,23 @@ gateway:
       - methods: [GET, HEAD]
         paths: ["/api/v1/models"]
         permission: catalog-service.models.read
+      - methods: [POST]
+        paths: ["/api/v1/models"]
+        permission: catalog-service.models.create
+      - methods: [PUT]
+        paths: ["/api/v1/models/*"]
+        permission: catalog-service.models.update
+      - methods: [DELETE]
+        paths: ["/api/v1/models/*"]
+        permission: catalog-service.models.delete
 
       - methods: [GET, HEAD]
         paths: ["/api/v1/categories"]
         permission: catalog-service.categories.read
+
+      - methods: [GET, HEAD]
+        paths: ["/api/v1/pickup-points"]
+        permission: catalog-service.pickup-points.read
 
       - methods: [POST]
         paths: ["/api/v1/orders"]
@@ -263,7 +283,9 @@ gateway:
       - name: catalog-service
         paths:
           - /v1/models
+          - /v1/models/**
           - /v1/categories
+          - /v1/pickup-points
       - name: cart-service
         paths:
           - /v1/cart

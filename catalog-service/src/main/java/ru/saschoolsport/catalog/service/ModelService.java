@@ -1,5 +1,7 @@
 package ru.saschoolsport.catalog.service;
 
+import jakarta.persistence.EntityExistsException;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -8,9 +10,16 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.saschoolsport.catalog.dto.GetModelsInfoInternalResponse;
+import ru.saschoolsport.catalog.dto.ModelRequest;
+import ru.saschoolsport.catalog.dto.ModelResponse;
+import ru.saschoolsport.catalog.entity.Category;
+import ru.saschoolsport.catalog.exception.UnresolvedReferenceException;
 import ru.saschoolsport.catalog.entity.Model;
+import ru.saschoolsport.catalog.repository.CategoryRepository;
 import ru.saschoolsport.catalog.repository.ModelRepository;
 
+import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,6 +35,7 @@ public class ModelService {
     private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("name");
 
     private final ModelRepository modelRepository;
+    private final CategoryRepository categoryRepository;
 
     @Transactional(readOnly = true)
     public Page<Model> getModels(int page, int size, String sortBy, String sortDir) {
@@ -39,7 +49,49 @@ public class ModelService {
                 .orElseThrow(() -> new IllegalArgumentException("sort_dir must be 'asc' or 'desc'"));
 
         Pageable pageable = PageRequest.of(page - 1, size, Sort.by(direction, resolveSortProperty(sortBy)));
-        return modelRepository.findAll(pageable);
+        return modelRepository.findAllByDeletedAtIsNull(pageable);
+    }
+
+    @Transactional
+    public ModelResponse createModel(ModelRequest request) {
+        String name = request.getName().trim();
+        if (modelRepository.existsByName(name)) {
+            throw new EntityExistsException("Model name already exists");
+        }
+        Model model = new Model();
+        apply(model, request, name);
+        return ModelResponse.fromEntity(modelRepository.save(model));
+    }
+
+    @Transactional
+    public void updateModel(UUID modelId, ModelRequest request) {
+        Model model = activeModel(modelId);
+        String name = request.getName().trim();
+        if (modelRepository.existsByNameAndIdNot(name, modelId)) {
+            throw new EntityExistsException("Model name already exists");
+        }
+        apply(model, request, name);
+    }
+
+    @Transactional
+    public void deleteModel(UUID modelId) {
+        Model model = activeModel(modelId);
+        model.setDeletedAt(Instant.now());
+    }
+
+    private Model activeModel(UUID modelId) {
+        return modelRepository.findByIdAndDeletedAtIsNull(modelId)
+                .orElseThrow(() -> new EntityNotFoundException("Model not found"));
+    }
+
+    private void apply(Model model, ModelRequest request, String name) {
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new UnresolvedReferenceException("Category not found"));
+        model.setName(name);
+        model.setBrand(request.getBrand().trim());
+        model.setCategory(category);
+        model.setPricePerHour(request.getPricePerHour().setScale(2, RoundingMode.HALF_UP));
+        model.setIsAvailable(request.getIsAvailable());
     }
 
     @Transactional(readOnly = true)

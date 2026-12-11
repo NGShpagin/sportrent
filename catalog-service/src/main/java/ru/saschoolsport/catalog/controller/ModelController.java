@@ -2,11 +2,14 @@ package ru.saschoolsport.catalog.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.saschoolsport.catalog.dto.GetModelsInfoInternalRequest;
 import ru.saschoolsport.catalog.dto.GetModelsInfoInternalResponse;
 import ru.saschoolsport.catalog.dto.GetModelsResponse;
+import ru.saschoolsport.catalog.dto.ModelRequest;
+import ru.saschoolsport.catalog.dto.ModelResponse;
 import ru.saschoolsport.catalog.service.ModelService;
 
 import java.util.UUID;
@@ -26,6 +29,24 @@ public class ModelController {
             @RequestParam(value = "sort_by", defaultValue = "name") String sortBy,
             @RequestParam(value = "sort_dir", defaultValue = "asc") String sortDir) {
         return ResponseEntity.ok(GetModelsResponse.from(modelService.getModels(page, size, sortBy, sortDir)));
+    }
+
+    @PostMapping("/v1/models")
+    public ResponseEntity<ModelResponse> createModel(@Valid @RequestBody ModelRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(modelService.createModel(request));
+    }
+
+    @PutMapping("/v1/models/{id}")
+    public ResponseEntity<Void> updateModel(@PathVariable("id") UUID modelId,
+                                             @Valid @RequestBody ModelRequest request) {
+        modelService.updateModel(modelId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/v1/models/{id}")
+    public ResponseEntity<Void> deleteModel(@PathVariable("id") UUID modelId) {
+        modelService.deleteModel(modelId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/v1/internal/models/info")

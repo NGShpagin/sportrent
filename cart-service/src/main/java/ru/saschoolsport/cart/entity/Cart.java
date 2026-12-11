@@ -13,6 +13,7 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "carts",
+        uniqueConstraints = @UniqueConstraint(name = "carts_user_id_uk", columnNames = "user_id"),
         check = @CheckConstraint(
                 name = "carts_rental_duration_chk",
                 constraint = "rent_duration_hours is null or rent_duration_hours > 0"

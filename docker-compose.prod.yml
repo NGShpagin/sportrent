@@ -84,6 +84,8 @@ services:
     depends_on:
       db: { condition: service_healthy }
       eureka-server: { condition: service_healthy }
+      # Registration creates a cart, including the seeded admin.
+      cart-service: { condition: service_healthy }
     healthcheck:
       <<: *healthcheck-base
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]

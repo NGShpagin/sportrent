@@ -18,6 +18,7 @@ public class UserProfileDto {
     private String middleName;
     private String email;
     private LocalDate birthDate;
+
     public static UserProfileDto fromEntity(User user) {
         return UserProfileDto.builder()
                 .id(user.getId())

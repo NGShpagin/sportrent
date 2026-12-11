@@ -55,6 +55,8 @@ public class DataInitializer implements CommandLineRunner {
                 "order-service.orders.create", "order-service.orders", "create", "Create an order");
         UserPermission cartRead = permissionService.findOrCreate(
                 "cart-service.cart.read", "cart-service.cart", "read", "View own cart");
+        UserPermission cartUpdate = permissionService.findOrCreate(
+                "cart-service.cart.update", "cart-service.cart", "update", "Update own cart");
         UserPermission cartItemCreate = permissionService.findOrCreate(
                 "cart-service.cart-items.create", "cart-service.cart-items", "create", "Add a model to the cart");
         UserPermission cartItemDelete = permissionService.findOrCreate(
@@ -79,6 +81,7 @@ public class DataInitializer implements CommandLineRunner {
                 ordersRead.getId(),
                 ordersCreate.getId(),
                 cartRead.getId(),
+                cartUpdate.getId(),
                 cartItemCreate.getId(),
                 cartItemDelete.getId(),
                 promocodesRead.getId()
@@ -91,6 +94,7 @@ public class DataInitializer implements CommandLineRunner {
                 ordersRead.getId(),
                 ordersCreate.getId(),
                 cartRead.getId(),
+                cartUpdate.getId(),
                 cartItemCreate.getId(),
                 cartItemDelete.getId()
         ));
@@ -101,6 +105,7 @@ public class DataInitializer implements CommandLineRunner {
                 categoriesRead.getId(),
                 ordersCreate.getId(),
                 cartRead.getId(),
+                cartUpdate.getId(),
                 cartItemCreate.getId(),
                 cartItemDelete.getId()
         ));

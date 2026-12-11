@@ -5,10 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.saschoolsport.cart.client.CatalogServiceClient;
-import ru.saschoolsport.cart.dto.GetModelsInfoInternalRequest;
-import ru.saschoolsport.cart.dto.GetModelsInfoInternalResponse;
-import ru.saschoolsport.cart.dto.GetUserCartResponse;
-import ru.saschoolsport.cart.dto.InternalGetUserCartResponse;
+import ru.saschoolsport.cart.dto.*;
 import ru.saschoolsport.cart.entity.Cart;
 import ru.saschoolsport.cart.entity.CartItem;
 import ru.saschoolsport.cart.repository.CartItemRepository;
@@ -37,6 +34,34 @@ public class CartService {
         return GetUserCartResponse.fromEntity(cart, items);
     }
 
+    @Transactional
+    public UpdateUserCartResponse updateCart(UUID userId, UpdateUserCartRequest req) {
+        if (req.getRentDurationHours() == null && req.getRentStartDate() == null) {
+            throw new IllegalArgumentException("rentStartDate or rentDurationHours is required");
+        }
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
+        if (req.getRentStartDate() != null) {
+            cart.setRentalStart(req.getRentStartDate());
+        }
+        if (req.getRentDurationHours() != null) {
+            cart.setRentDurationHours(req.getRentDurationHours());
+        }
+        cartRepository.save(cart);
+        List<CartItem> cartItems = cartItemRepository.findAllByCartId(cart.getId());
+        Map<UUID, GetModelsInfoInternalResponse.ModelDto> models = loadModels(cartItems);
+
+        List<UpdateUserCartResponse.CartItemDto> items = cartItems.stream()
+                .map(item -> toUpdatedCartItem(item, models.get(item.getEquipmentId())))
+                .toList();
+        return UpdateUserCartResponse.fromEntity(cart, items);
+    }
+
+    @Transactional
+    public void createCart(UUID userId) {
+        cartRepository.insertIfAbsent(userId);
+    }
+
     public InternalGetUserCartResponse internalGetUserCart(UUID userId) {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
@@ -59,7 +84,9 @@ public class CartService {
     }
 
     public void addModelToCart(UUID userId, UUID modelId) {
-        Cart cart = cartRepository.findByUserId(userId).orElse(cartRepository.save(new Cart(userId)));
+        cartRepository.insertIfAbsent(userId);
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
         GetModelsInfoInternalResponse info = catalogServiceClient.getModelsInfo(
                 new GetModelsInfoInternalRequest(Collections.singletonList(modelId)));
         if (info.getModels() == null || info.getModels().isEmpty()) {
@@ -114,6 +141,18 @@ public class CartService {
                 .name(model == null ? null : model.getItemName())
                 .quantity(item.getQuantity())
                 .price(price)
+                .build();
+    }
+
+    private static UpdateUserCartResponse.CartItemDto toUpdatedCartItem(
+            CartItem item,
+            GetModelsInfoInternalResponse.ModelDto model) {
+        GetUserCartResponse.CartItemDto mapped = toCartItem(item, model);
+        return UpdateUserCartResponse.CartItemDto.builder()
+                .id(mapped.getId())
+                .name(mapped.getName())
+                .quantity(mapped.getQuantity())
+                .price(mapped.getPrice())
                 .build();
     }
 }

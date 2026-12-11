@@ -4,9 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ru.saschoolsport.cart.dto.AddItemToCartRequest;
-import ru.saschoolsport.cart.dto.GetUserCartResponse;
-import ru.saschoolsport.cart.dto.InternalGetUserCartResponse;
+import ru.saschoolsport.cart.dto.*;
 import ru.saschoolsport.cart.service.CartService;
 
 import java.util.UUID;
@@ -23,9 +21,21 @@ public class CartController {
         return ResponseEntity.ok(cartService.getUserCart(userId));
     }
 
+    @PutMapping("/v1/cart")
+    public ResponseEntity<UpdateUserCartResponse> updateUserCart(@RequestHeader("X-User-Id") UUID userId,
+                                                                  @Valid @RequestBody UpdateUserCartRequest request) {
+        return ResponseEntity.ok(cartService.updateCart(userId, request));
+    }
+
     @GetMapping("/v1/internal/cart")
     public ResponseEntity<InternalGetUserCartResponse> internalGetUserCart(@RequestHeader("X-User-Id")UUID userId) {
         return ResponseEntity.ok(cartService.internalGetUserCart(userId));
+    }
+
+    @PostMapping("/v1/internal/cart")
+    public ResponseEntity<Void> internalCreateUserCart(@Valid @RequestBody InternalCreateUserCartRequest request) {
+        cartService.createCart(request.getUserId());
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/v1/internal/cart")

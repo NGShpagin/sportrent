@@ -193,6 +193,9 @@ gateway:
       - methods: [GET, HEAD]
         paths: ["/api/v1/cart"]
         permission: cart-service.cart.read
+      - methods: [PUT]
+        paths: ["/api/v1/cart"]
+        permission: cart-service.cart.update
 
       - methods: [POST]
         paths: ["/api/v1/cart-items"]

@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -233,6 +234,12 @@ public class OrderService {
             }
         }
 
+        CheckModelAvailabilityResponse availability = call(() -> catalogServiceClient.checkModelAvailability(
+                new CheckModelAvailabilityRequest(new ArrayList<>(quantityByModel.keySet()), cart.getPickupPointId())));
+        if (availability == null || availability.getUnavailable() == null || !availability.getUnavailable().isEmpty()) {
+            throw new IllegalArgumentException(unavailableMessage(availability));
+        }
+
         List<PricedLine> lines = new ArrayList<>();
         BigDecimal fixedTotal = BigDecimal.ZERO;
         BigDecimal hours = BigDecimal.valueOf(cart.getRentDurationHours());
@@ -399,12 +406,29 @@ public class OrderService {
             return new UnresolvedReferenceException(message);
         }
         if (ex.status() == 409) {
+            if (isUnresolvedReference(ex)) {
+                return new UnresolvedReferenceException(message);
+            }
             return new EntityExistsException(message);
         }
         if (ex.status() >= 400 && ex.status() < 500) {
             return new IllegalArgumentException(message);
         }
         return ex;
+    }
+
+    private static String unavailableMessage(CheckModelAvailabilityResponse availability) {
+        if (availability == null || availability.getUnavailable() == null || availability.getUnavailable().isEmpty()) {
+            return "Model is not available at the pickup point";
+        }
+        return availability.getUnavailable().stream()
+                .map(item -> item.getModelId() + ": " + item.getMessage())
+                .collect(Collectors.joining("; "));
+    }
+
+    private static boolean isUnresolvedReference(FeignException ex) {
+        String body = ex.contentUTF8();
+        return body != null && body.contains("\"Unresolved reference\"");
     }
 
     private static String downstreamMessage(FeignException ex) {

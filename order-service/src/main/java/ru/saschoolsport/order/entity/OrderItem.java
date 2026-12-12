@@ -5,6 +5,7 @@ import jakarta.validation.constraints.AssertTrue;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +29,10 @@ import java.util.UUID;
 @ToString
 @AllArgsConstructor
 @NoArgsConstructor
-public class OrderItem {
+public class OrderItem implements Persistable<OrderItemId> {
+    @Transient
+    private boolean newItem = true;
+
     @Id
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false, comment = "Ссылка на заказ")
@@ -51,6 +55,25 @@ public class OrderItem {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "item_include", columnDefinition = "jsonb", comment = "Характеристики забронированного товара")
     private Map<String, Object> itemInclude;
+
+    @Override
+    public OrderItemId getId() {
+        if (order == null || order.getId() == null || catalogModelId == null) {
+            return null;
+        }
+        return new OrderItemId(order.getId(), catalogModelId);
+    }
+
+    @Override
+    public boolean isNew() {
+        return newItem;
+    }
+
+    @PostPersist
+    @PostLoad
+    private void markPersisted() {
+        newItem = false;
+    }
 
     @AssertTrue(message = "quantities must be non-negative; issued <= planned; returned <= issued")
     public boolean isQuantityValid() {

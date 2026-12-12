@@ -47,6 +47,9 @@ public class DataInitializer implements CommandLineRunner {
                 "authz-service.roles.manage", "authz-service.roles", "manage", "Manage roles");
         UserPermission modelsRead    = permissionService.findOrCreate(
                 "catalog-service.models.read", "catalog-service.models", "read", "View catalog models");
+        UserPermission modelsCheck = permissionService.findOrCreate(
+                "catalog-service.models.check-availability", "catalog-service.models", "check-availability",
+                "Check whether a model is available at a pickup point");
         UserPermission modelsCreate = permissionService.findOrCreate(
                 "catalog-service.models.create", "catalog-service.models", "create", "Create a catalog model");
         UserPermission modelsUpdate = permissionService.findOrCreate(
@@ -97,6 +100,7 @@ public class DataInitializer implements CommandLineRunner {
                 userDelete.getId(),
                 rolesManage.getId(),
                 modelsRead.getId(),
+                modelsCheck.getId(),
                 modelsCreate.getId(),
                 modelsUpdate.getId(),
                 modelsDelete.getId(),
@@ -120,6 +124,7 @@ public class DataInitializer implements CommandLineRunner {
         roleService.addRolePermissions(workerRole.getId(), Set.of(
                 userRead.getId(),
                 modelsRead.getId(),
+                modelsCheck.getId(),
                 categoriesRead.getId(),
                 pickupPointsRead.getId(),
                 ordersRead.getId(),
@@ -138,6 +143,7 @@ public class DataInitializer implements CommandLineRunner {
         roleService.addRolePermissions(userRole.getId(), Set.of(
                 userRead.getId(),
                 modelsRead.getId(),
+                modelsCheck.getId(),
                 categoriesRead.getId(),
                 pickupPointsRead.getId(),
                 ordersCreate.getId(),

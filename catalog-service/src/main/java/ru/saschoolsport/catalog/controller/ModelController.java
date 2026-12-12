@@ -5,11 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ru.saschoolsport.catalog.dto.GetModelsInfoInternalRequest;
-import ru.saschoolsport.catalog.dto.GetModelsInfoInternalResponse;
-import ru.saschoolsport.catalog.dto.GetModelsResponse;
-import ru.saschoolsport.catalog.dto.ModelRequest;
-import ru.saschoolsport.catalog.dto.ModelResponse;
+import ru.saschoolsport.catalog.dto.*;
 import ru.saschoolsport.catalog.service.ModelService;
 
 import java.util.UUID;
@@ -38,7 +34,7 @@ public class ModelController {
 
     @PutMapping("/v1/models/{id}")
     public ResponseEntity<Void> updateModel(@PathVariable("id") UUID modelId,
-                                             @Valid @RequestBody ModelRequest request) {
+                                            @Valid @RequestBody ModelRequest request) {
         modelService.updateModel(modelId, request);
         return ResponseEntity.noContent().build();
     }
@@ -53,5 +49,12 @@ public class ModelController {
     public ResponseEntity<GetModelsInfoInternalResponse> getModelsInfoInternal(
             @Valid @RequestBody GetModelsInfoInternalRequest request) {
         return ResponseEntity.ok(modelService.getModelsInternal(request.getModelIds()));
+    }
+
+    @PostMapping("/v1/models/check-availability")
+    public ResponseEntity<CheckModelAvailability.Response> checkModelAvailability(
+            @Valid @RequestBody CheckModelAvailability.Request request) {
+        return ResponseEntity.ok(modelService.checkModelAvailability(
+                request.getModelIds(), request.getPickupPointId()));
     }
 }

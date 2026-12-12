@@ -20,6 +20,7 @@ import ru.saschoolsport.order.client.CartServiceClient;
 import ru.saschoolsport.order.client.CatalogServiceClient;
 import ru.saschoolsport.order.client.PromocodeServiceClient;
 import ru.saschoolsport.order.client.UserServiceClient;
+import ru.saschoolsport.order.dto.CheckModelAvailabilityResponse;
 import ru.saschoolsport.order.dto.CreateOrderRequest;
 import ru.saschoolsport.order.dto.CreateOrderResponse;
 import ru.saschoolsport.order.dto.GetModelsInfoInternalResponse;
@@ -52,6 +53,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -99,6 +101,10 @@ class OrderServiceCreateOrderTest {
                 userServiceClient,
                 authzServiceClient,
                 new TransactionTemplate(transactions));
+        lenient().when(catalogServiceClient.checkModelAvailability(any()))
+                .thenReturn(new CheckModelAvailabilityResponse(
+                        List.of(new CheckModelAvailabilityResponse.AvailableModel(MODEL_ID)),
+                        List.of()));
     }
 
     @Test
@@ -165,6 +171,25 @@ class OrderServiceCreateOrderTest {
         assertThat(response.getAmountToPay()).isEqualByComparingTo("200.00");
         verifyNoInteractions(promocodeServiceClient, userServiceClient);
         verify(cartServiceClient).clearCart(USER_ID);
+    }
+
+    @Test
+    void unavailableModel_doesNotSaveTheOrder() {
+        when(cartServiceClient.internalGetUserCart(USER_ID)).thenReturn(cart(1, 2));
+        when(catalogServiceClient.getModelsInfo(any())).thenReturn(catalog(new BigDecimal("100.00")));
+        when(catalogServiceClient.getPickupPointById(PICKUP_ID)).thenReturn(pickupPoint());
+        when(catalogServiceClient.checkModelAvailability(any()))
+                .thenReturn(new CheckModelAvailabilityResponse(
+                        List.of(),
+                        List.of(new CheckModelAvailabilityResponse.UnavailableModel(MODEL_ID, "unavailable at point"))));
+
+        assertThatThrownBy(() -> service.createOrder(request(null, false), USER_ID))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(MODEL_ID + ": unavailable at point");
+
+        verify(orderRepository, never()).save(any());
+        verify(cartServiceClient, never()).clearCart(any());
+        verifyNoInteractions(promocodeServiceClient, userServiceClient);
     }
 
     @Test

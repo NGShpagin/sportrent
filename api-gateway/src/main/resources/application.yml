@@ -185,6 +185,9 @@ gateway:
         paths: ["/api/v1/models"]
         permission: catalog-service.models.read
       - methods: [POST]
+        paths: ["/api/v1/models/check-availability"]
+        permission: catalog-service.models.check-availability
+      - methods: [POST]
         paths: ["/api/v1/models"]
         permission: catalog-service.models.create
       - methods: [PUT]

@@ -13,7 +13,9 @@ import ru.saschoolsport.catalog.entity.Category;
 import ru.saschoolsport.catalog.exception.UnresolvedReferenceException;
 import ru.saschoolsport.catalog.entity.Model;
 import ru.saschoolsport.catalog.repository.CategoryRepository;
+import ru.saschoolsport.catalog.repository.ModelPickupPointRepository;
 import ru.saschoolsport.catalog.repository.ModelRepository;
+import ru.saschoolsport.catalog.repository.PickupPointRepository;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -34,6 +36,8 @@ class ModelServiceWriteTest {
 
     @Mock ModelRepository modelRepository;
     @Mock CategoryRepository categoryRepository;
+    @Mock ModelPickupPointRepository modelPickupPointRepository;
+    @Mock PickupPointRepository pickupPointRepository;
     @InjectMocks ModelService service;
 
     @Test

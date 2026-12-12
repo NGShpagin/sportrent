@@ -9,22 +9,22 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.saschoolsport.catalog.dto.CheckModelAvailability;
 import ru.saschoolsport.catalog.dto.GetModelsInfoInternalResponse;
 import ru.saschoolsport.catalog.dto.ModelRequest;
 import ru.saschoolsport.catalog.dto.ModelResponse;
 import ru.saschoolsport.catalog.entity.Category;
+import ru.saschoolsport.catalog.entity.ModelPickupPoint;
 import ru.saschoolsport.catalog.exception.UnresolvedReferenceException;
 import ru.saschoolsport.catalog.entity.Model;
 import ru.saschoolsport.catalog.repository.CategoryRepository;
+import ru.saschoolsport.catalog.repository.ModelPickupPointRepository;
 import ru.saschoolsport.catalog.repository.ModelRepository;
+import ru.saschoolsport.catalog.repository.PickupPointRepository;
 
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -36,6 +36,8 @@ public class ModelService {
 
     private final ModelRepository modelRepository;
     private final CategoryRepository categoryRepository;
+    private final ModelPickupPointRepository modelPickupPointRepository;
+    private final PickupPointRepository pickupPointRepository;
 
     @Transactional(readOnly = true)
     public Page<Model> getModels(int page, int size, String sortBy, String sortDir) {
@@ -115,6 +117,51 @@ public class ModelService {
                 .filter(id -> !foundById.containsKey(id))
                 .toList();
         return GetModelsInfoInternalResponse.from(found, notFound);
+    }
+
+    @Transactional(readOnly = true)
+    public CheckModelAvailability.Response checkModelAvailability(List<UUID> modelIds, UUID pickupPointId) {
+        if (pickupPointRepository.findByIdAndDeletedAtIsNull(pickupPointId).isEmpty()) {
+            throw new UnresolvedReferenceException("Pickup point not found");
+        }
+        List<UUID> requested = modelIds == null
+                ? List.of()
+                : modelIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (requested.isEmpty()) {
+            return new CheckModelAvailability.Response(List.of(), List.of());
+        }
+
+        Map<UUID, Model> foundById = modelRepository.findActiveByIds(requested).stream()
+                .collect(Collectors.toMap(Model::getId, Function.identity()));
+        Map<UUID, ModelPickupPoint> links = modelPickupPointRepository
+                .findByModelIdsAndPickupPointId(requested, pickupPointId).stream()
+                .filter(link -> link.getModel() != null && link.getModel().getId() != null)
+                .collect(Collectors.toMap(link -> link.getModel().getId(), Function.identity(), (left, right) -> left));
+
+        List<CheckModelAvailability.AvailableModel> available = new ArrayList<>();
+        List<CheckModelAvailability.UnavailableModel> unavailable = new ArrayList<>();
+        for (UUID modelId : requested) {
+            Model model = foundById.get(modelId);
+            if (model == null) {
+                unavailable.add(unavailable(modelId, "not found"));
+                continue;
+            }
+            if (!Boolean.TRUE.equals(model.getIsAvailable())) {
+                unavailable.add(unavailable(modelId, "global unavailable"));
+                continue;
+            }
+            ModelPickupPoint link = links.get(modelId);
+            if (link == null || !Boolean.TRUE.equals(link.getIsAvailable())) {
+                unavailable.add(unavailable(modelId, "unavailable at point"));
+                continue;
+            }
+            available.add(new CheckModelAvailability.AvailableModel(modelId));
+        }
+        return new CheckModelAvailability.Response(available, unavailable);
+    }
+
+    private static CheckModelAvailability.UnavailableModel unavailable(UUID modelId, String message) {
+        return new CheckModelAvailability.UnavailableModel(modelId, message);
     }
 
     private String resolveSortProperty(String sortBy) {

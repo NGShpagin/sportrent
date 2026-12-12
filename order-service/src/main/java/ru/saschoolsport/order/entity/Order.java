@@ -5,6 +5,7 @@ import jakarta.validation.constraints.AssertTrue;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -40,10 +41,12 @@ import java.util.UUID;
 @ToString
 @AllArgsConstructor
 @NoArgsConstructor
-public class Order {
+public class Order implements Persistable<UUID> {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @Transient
+    private boolean newOrder = true;
 
     @Column(name = "order_number", nullable = false, comment = "Номер заказа")
     private String orderNumber;
@@ -112,6 +115,17 @@ public class Order {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @Override
+    public boolean isNew() {
+        return newOrder;
+    }
+
+    @PostPersist
+    @PostLoad
+    private void markPersisted() {
+        newOrder = false;
+    }
 
     @AssertTrue(message = "actual_issued_at must not be after actual_end_at")
     public boolean isActualPeriodValid() {
